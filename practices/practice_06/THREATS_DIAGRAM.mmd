@@ -55,15 +55,15 @@ flowchart TD
   E_exec -->|delete_tree| F_Sandbox
 
   %% Точки атак (подписи на рёбрах)
-  E_profile -. "SQLi через id" .-> D_DB
-  E_search -. "SQLi через q" .-> D_DB
-  E_export -. "Подмена роли через X-Role" .-> D_DB
-  E_files -. "LFI/Path Traversal внутри стенда\nчтение private/*" .-> F_Private
-  E_reviews_view -. "Reflected XSS (без экранирования)" .-> C_User
-  E_logs -. "Утечка токенов/тел" .-> C_Attacker
-  E_orders -. "IDOR/Раскрытие всех заказов\nМассовое присваивание цены" .-> D_DB
-  E_ctx -. "Prompt Injection из отзывов" .-> C_LLM
-  E_exec -. "Отсутствие авторизации инструментов\nR/W файлов, экспорт профилей, удаление дерева" .-> F_Sandbox
+  E_profile -. SQLi через id .-> D_DB
+  E_search -. SQLi через q .-> D_DB
+  E_export -. Подмена роли через X-Role .-> D_DB
+  E_files -. LFI/Path Traversal внутри стенда чтение private/* .-> F_Private
+  E_reviews_view -. Reflected XSS (без экранирования) .-> C_User
+  E_logs -. Утечка токенов/тел .-> C_Attacker
+  E_orders -. IDOR/Раскрытие всех заказов Массовое присваивание цены .-> D_DB
+  E_ctx -. Prompt Injection из отзывов .-> C_LLM
+  E_exec -. Отсутствие авторизации инструментов R/W файлов, экспорт профилей, удаление дерева .-> F_Sandbox
 
   %% Границы доверия (логические)
   classDef boundary fill:#fff,stroke:#999,stroke-dasharray: 5 5,color:#333;
