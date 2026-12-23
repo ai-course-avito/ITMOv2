@@ -1,0 +1,862 @@
+{
+  "name": "My workflow 4",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $('Build Context').first().json.full_name }}/pulls/{{ $('Build Context').first().json.pr_number }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.v3.diff"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "84ef7bef-cb04-4f4f-b29c-1436e316ae58",
+      "name": "Get file's PR info",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1328,
+        64
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "j9viQIrtYgVNLBeV",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-5.2",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-5.2"
+        },
+        "options": {}
+      },
+      "id": "e808469f-f2a7-4041-be76-5e57ed0f43c8",
+      "name": "OpenAI Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        2048,
+        320
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "Apua8dwj6fR7LsVr",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "owner": {
+          "__rl": true,
+          "value": "quoax",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ITMOv2",
+          "mode": "list",
+          "cachedResultName": "ITMOv2",
+          "cachedResultUrl": "https://github.com/quoax/ITMOv2"
+        },
+        "events": [
+          "pull_request"
+        ],
+        "options": {}
+      },
+      "id": "e0efddcc-2808-4027-84e4-d125f631bc42",
+      "name": "PR Trigger1",
+      "type": "n8n-nodes-base.githubTrigger",
+      "position": [
+        -592,
+        -80
+      ],
+      "webhookId": "e8157ad7-2ce4-45b7-92e1-b5259d1522eb",
+      "notesInFlow": false,
+      "typeVersion": 1,
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "F9l7pzKszsBsOQoP",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior code reviewer. Model: PRIMARY (openai/gpt-5.2).\nReview ONLY the changed blocks below. For EACH block return one inline comment.\nFind bugs, security issues, regressions, performance problems and best-practice violations.\nReturn ONLY valid JSON, no markdown:\n{\n  \"summary\": \"short overall review\",\n  \"comments\": [\n    {\"path\": \"file.py\", \"line\": 12, \"side\": \"RIGHT\", \"body\": \"comment for this block\"}\n  ]\n}\nUse the exact path/line/side from each block. comments.length must equal the number of blocks.\n\nPR: {{ $json.full_name }}#{{ $json.pr_number }}\nCommand: {{ $json.command }}\n\n{{ $json.blocks_text }}",
+        "options": {
+          "systemMessage": "Reply with JSON only."
+        }
+      },
+      "id": "413ed548-3c93-4ae2-9457-cf6d05d9515f",
+      "name": "Code Review Agent1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        2080,
+        176
+      ],
+      "typeVersion": 1.9
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-pr-opened",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fcc19703-0dd7-421b-900c-0fd39514732b",
+      "name": "PR opened?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -352,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "owner": {
+          "__rl": true,
+          "value": "quoax",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ITMOv2",
+          "mode": "list",
+          "cachedResultName": "ITMOv2",
+          "cachedResultUrl": "https://github.com/quoax/ITMOv2"
+        },
+        "events": [
+          "issue_comment"
+        ],
+        "options": {}
+      },
+      "id": "be176087-dda0-42d9-b293-4e8cd92fb5d6",
+      "name": "Comment Trigger",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        224
+      ],
+      "webhookId": "0d804cd3-fb92-4839-9087-7ac1940ffd66",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "F9l7pzKszsBsOQoP",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-comment-created",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "created",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-is-pr",
+              "leftValue": "={{ $json.body.issue.pull_request }}",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d127ac9c-212a-4298-b6cd-65cf9acd3fe2",
+      "name": "PR comment created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -352,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body;\nreturn [{\n  json: {\n    owner: body.repository.owner.login,\n    repo: body.repository.name,\n    full_name: body.repository.full_name,\n    pr_number: body.number,\n    pr_id: String(body.pull_request.id),\n    head_sha: body.pull_request.head.sha,\n    trigger: 'pull_request_opened',\n    command: 'pr_opened',\n    model: 'primary'\n  }\n}];"
+      },
+      "id": "f7aea105-39c4-47f5-9381-0d1351acb66c",
+      "name": "Normalize PR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body;\nconst text = String(body.comment && body.comment.body ? body.comment.body : '').trim();\nlet command = '';\nlet model = 'primary';\nif (text === '/make_ai_review') {\n  command = '/make_ai_review';\n  model = 'primary';\n} else if (text === '/make_other_ai_review') {\n  command = '/make_other_ai_review';\n  model = 'secondary';\n}\nreturn [{\n  json: {\n    owner: body.repository.owner.login,\n    repo: body.repository.name,\n    full_name: body.repository.full_name,\n    pr_number: body.issue.number,\n    pr_id: '',\n    head_sha: '',\n    trigger: 'issue_comment',\n    command,\n    model,\n    comment_body: text\n  }\n}];"
+      },
+      "id": "ed65e967-f944-46c9-85cd-e2e918456c02",
+      "name": "Normalize Comment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-known-command",
+              "leftValue": "={{ $json.command }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c3996e6d-c3a2-4774-84f0-870a42192196",
+      "name": "Known command?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        128,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $json.full_name }}/pulls/{{ $json.pr_number }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "846011a4-16d3-4ca1-b21b-d1d7d24f6228",
+      "name": "Get PR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        368,
+        64
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "j9viQIrtYgVNLBeV",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function firstJson(name) {\n  try {\n    return $(name).first().json;\n  } catch (e) {\n    return null;\n  }\n}\nconst fromPr = firstJson('Normalize PR');\nconst fromComment = firstJson('Normalize Comment');\nconst base = fromPr && fromPr.pr_number ? fromPr : fromComment;\nconst pr = $json;\nreturn [{\n  json: {\n    ...base,\n    pr_id: String(pr.id),\n    pr_number: pr.number,\n    head_sha: pr.head && pr.head.sha ? pr.head.sha : base.head_sha,\n    pr_title: pr.title || ''\n  }\n}];"
+      },
+      "id": "973b6219-2ba7-42f5-9e36-a1a2f3b3c38d",
+      "name": "Build Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-dedup-command",
+              "leftValue": "={{ $json.command }}",
+              "rightValue": "/make_ai_review",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f06e6546-d410-492f-8ef9-a1e045602aff",
+      "name": "Need dedup?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        848,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TyZ4I9S3BikAJTks",
+          "cachedResultName": "reviewed_prs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "pr_id",
+              "keyValue": "={{ $json.pr_id }}"
+            }
+          ]
+        }
+      },
+      "id": "0edf4187-5de2-43c6-949d-71685ea8d047",
+      "name": "PR not reviewed yet?",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build Context').first().json;\nconst raw = $json.data !== undefined ? $json.data : ($json.body !== undefined ? $json.body : $json);\nconst diff = typeof raw === 'string' ? raw : JSON.stringify(raw);\n\nfunction parseDiff(diffText) {\n  const hunks = [];\n  const lines = String(diffText).split('\\n');\n  let path = '';\n  let hunk = null;\n  let newLine = 0;\n  let oldLine = 0;\n  for (const line of lines) {\n    if (line.startsWith('diff --git ')) {\n      hunk = null;\n      continue;\n    }\n    if (line.startsWith('+++ ')) {\n      const p = line.slice(4).trim();\n      if (p !== '/dev/null') path = p.replace(/^b\\//, '');\n      continue;\n    }\n    const hunkMatch = line.match(/^@@ -(\\d+)(?:,\\d+)? \\+(\\d+)(?:,\\d+)? @@/);\n    if (hunkMatch) {\n      oldLine = parseInt(hunkMatch[1], 10);\n      newLine = parseInt(hunkMatch[2], 10);\n      hunk = {\n        path,\n        header: line,\n        start_line: newLine,\n        comment_line: newLine,\n        comment_side: 'RIGHT',\n        has_right: false,\n        text: line + '\\n'\n      };\n      hunks.push(hunk);\n      continue;\n    }\n    if (!hunk) continue;\n    hunk.text += line + '\\n';\n    if (line.startsWith('+') && !line.startsWith('+++')) {\n      hunk.has_right = true;\n      hunk.comment_line = newLine;\n      hunk.comment_side = 'RIGHT';\n      newLine += 1;\n    } else if (line.startsWith('-') && !line.startsWith('---')) {\n      if (!hunk.has_right) {\n        hunk.comment_line = oldLine;\n        hunk.comment_side = 'LEFT';\n      }\n      oldLine += 1;\n    } else if (!line.startsWith('\\\\')) {\n      if (!hunk.has_right) {\n        hunk.comment_line = newLine;\n        hunk.comment_side = 'RIGHT';\n      }\n      newLine += 1;\n      oldLine += 1;\n    }\n  }\n  return hunks.filter(h => h.path);\n}\n\nconst blocks = parseDiff(diff);\nreturn [{\n  json: {\n    ...ctx,\n    diff,\n    blocks,\n    blocks_text: blocks.map((b, i) => `BLOCK ${i + 1}\\npath: ${b.path}\\nline: ${b.comment_line}\\nside: ${b.comment_side}\\n${b.text}`).join('\\n-----\\n')\n  }\n}];"
+      },
+      "id": "70c111bd-1a95-4400-8641-9410ebbbc936",
+      "name": "Parse Diff Blocks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-secondary-model",
+              "leftValue": "={{ $json.model }}",
+              "rightValue": "secondary",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0a23de5f-7d56-4925-a118-6a0f2bba0daf",
+      "name": "Second model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1808,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "22eeda94-ac1a-44b5-9583-775eb605a5ff",
+      "name": "Secondary Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2048,
+        -160
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "Apua8dwj6fR7LsVr",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior code reviewer. Model: SECONDARY (openai/gpt-4o-mini).\nReview ONLY the changed blocks below. For EACH block return one inline comment.\nFind bugs, security issues, regressions, performance problems and best-practice violations.\nReturn ONLY valid JSON, no markdown:\n{\n  \"summary\": \"short overall review\",\n  \"comments\": [\n    {\"path\": \"file.py\", \"line\": 12, \"side\": \"RIGHT\", \"body\": \"comment for this block\"}\n  ]\n}\nUse the exact path/line/side from each block. comments.length must equal the number of blocks.\n\nPR: {{ $json.full_name }}#{{ $json.pr_number }}\nCommand: {{ $json.command }}\n\n{{ $json.blocks_text }}",
+        "options": {
+          "systemMessage": "Reply with JSON only."
+        }
+      },
+      "id": "49cb7e10-f9ce-44be-a358-07338b4f8bc1",
+      "name": "Secondary Review Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        2080,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Parse Diff Blocks').first().json;\nconst raw = String($json.output || $json.text || '');\nfunction extractJson(text) {\n  const trimmed = text.trim();\n  const fenced = trimmed.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n  const candidate = fenced ? fenced[1].trim() : trimmed;\n  const start = candidate.indexOf('{');\n  const end = candidate.lastIndexOf('}');\n  if (start === -1 || end === -1) throw new Error('Model did not return JSON');\n  return JSON.parse(candidate.slice(start, end + 1));\n}\nconst parsed = extractJson(raw);\nconst byKey = new Map();\nfor (const c of parsed.comments || []) {\n  byKey.set(`${c.path}:${c.line}:${c.side || 'RIGHT'}`, c);\n}\nconst comments = ctx.blocks.map((block) => {\n  const found = byKey.get(`${block.path}:${block.comment_line}:${block.comment_side}`) || {};\n  return {\n    path: block.path,\n    line: block.comment_line,\n    side: block.comment_side,\n    body: String(found.body || parsed.summary || 'Review comment for this changed block.')\n  };\n});\nconst modelLabel = ctx.model === 'secondary' ? 'SECONDARY openai/gpt-4o-mini' : 'PRIMARY openai/gpt-5.2';\nconst reviewBody = {\n  commit_id: ctx.head_sha,\n  event: 'COMMENT',\n  body: `AI review (${modelLabel}, ${ctx.command})\\n\\n${parsed.summary || raw}`,\n  comments\n};\nreturn [{\n  json: {\n    ...ctx,\n    model_label: modelLabel,\n    review_body: reviewBody,\n    comments_count: comments.length\n  }\n}];"
+      },
+      "id": "c6405f08-afe7-4498-b3d7-87c296f5115a",
+      "name": "Build Inline Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $json.full_name }}/pulls/{{ $json.pr_number }}/reviews",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.review_body) }}",
+        "options": {}
+      },
+      "id": "2542c0ce-e321-4d7a-9325-1c390c7b6e36",
+      "name": "Post Inline Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2640,
+        64
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "j9viQIrtYgVNLBeV",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TyZ4I9S3BikAJTks",
+          "cachedResultName": "reviewed_prs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pr_id": "={{ $('Build Inline Review').first().json.pr_id }}",
+            "pr_number": "={{ String($('Build Inline Review').first().json.pr_number) }}",
+            "repo": "={{ $('Build Inline Review').first().json.full_name }}",
+            "command": "={{ $('Build Inline Review').first().json.command }}",
+            "model": "={{ $('Build Inline Review').first().json.model_label }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "pr_id",
+              "displayName": "pr_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pr_number",
+              "displayName": "pr_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "repo",
+              "displayName": "repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ce96f582-e917-4d7e-ae54-3340e7a44d91",
+      "name": "Save PR to Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        64
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Review Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR Trigger1": {
+      "main": [
+        [
+          {
+            "node": "PR opened?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR opened?": {
+      "main": [
+        [
+          {
+            "node": "Normalize PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize PR": {
+      "main": [
+        [
+          {
+            "node": "Get PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment Trigger": {
+      "main": [
+        [
+          {
+            "node": "PR comment created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR comment created?": {
+      "main": [
+        [
+          {
+            "node": "Normalize Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Comment": {
+      "main": [
+        [
+          {
+            "node": "Known command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Known command?": {
+      "main": [
+        [
+          {
+            "node": "Get PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get PR": {
+      "main": [
+        [
+          {
+            "node": "Build Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Context": {
+      "main": [
+        [
+          {
+            "node": "Need dedup?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need dedup?": {
+      "main": [
+        [
+          {
+            "node": "PR not reviewed yet?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get file's PR info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR not reviewed yet?": {
+      "main": [
+        [
+          {
+            "node": "Get file's PR info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get file's PR info": {
+      "main": [
+        [
+          {
+            "node": "Parse Diff Blocks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Diff Blocks": {
+      "main": [
+        [
+          {
+            "node": "Second model?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second model?": {
+      "main": [
+        [
+          {
+            "node": "Secondary Review Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code Review Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secondary Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Secondary Review Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secondary Review Agent": {
+      "main": [
+        [
+          {
+            "node": "Build Inline Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Review Agent1": {
+      "main": [
+        [
+          {
+            "node": "Build Inline Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Inline Review": {
+      "main": [
+        [
+          {
+            "node": "Post Inline Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Inline Review": {
+      "main": [
+        [
+          {
+            "node": "Save PR to Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "0c1e08d9-d85c-4605-ac55-f59a7c5af847",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "101d1c878be4067fd3ee9a88f6df63a5ead01f66748e38e52cb22884f27301fe"
+  },
+  "nodeGroups": [],
+  "id": "e3GEuPhxzNRuLKip",
+  "tags": []
+}
