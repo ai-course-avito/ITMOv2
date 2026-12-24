@@ -1,0 +1,707 @@
+{
+  "name": "7.1 AI code review",
+  "nodes": [
+    {
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "value": "GooseBananovy",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-review-lab",
+          "mode": "name"
+        },
+        "events": [
+          "pull_request",
+          "issue_comment"
+        ],
+        "options": {}
+      },
+      "name": "GitHub events",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        7632,
+        2816
+      ],
+      "webhookId": "f79ff6bd-6179-473e-bfd5-f93fefef2750",
+      "id": "c9a24057-08f2-4e85-b8c6-c6e190dc4f7d",
+      "credentials": {
+        "githubApi": {
+          "id": "5cwh1oGuZIC6Oq4K",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0bfa5b15-b22d-4565-b05b-9ef6965dab39",
+                    "leftValue": "={{ $json.headers['x-github-event'] === 'pull_request' && $json.body.action === 'opened' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PR opened"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ecf1b531-dfa8-4114-aba6-88dcdfecebb5",
+                    "leftValue": "={{ $json.headers['x-github-event'] === 'issue_comment' && $json.body.action === 'created' && !!$json.body.issue.pull_request && String(($json.body.comment && $json.body.comment.body) || '').trim().split(/\\s+/)[0] === '/make_ai_review' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/make_ai_review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "47369fb2-36ff-4b53-9e71-bd47a5277d63",
+                    "leftValue": "={{ $json.headers['x-github-event'] === 'issue_comment' && $json.body.action === 'created' && !!$json.body.issue.pull_request && String(($json.body.comment && $json.body.comment.body) || '').trim().split(/\\s+/)[0] === '/make_other_ai_review' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/make_other_ai_review"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Route event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        7856,
+        2816
+      ],
+      "id": "36ba3db1-719c-4729-a3a2-f392b628f2c4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7435560-6d16-426a-8131-62c8cadfd369",
+              "name": "repo",
+              "type": "string",
+              "value": "={{ $json.body.repository.full_name }}"
+            },
+            {
+              "id": "aecaadb6-afc7-467e-9c55-061a470e1b44",
+              "name": "pr_number",
+              "type": "number",
+              "value": "={{ $json.body.pull_request ? $json.body.pull_request.number : $json.body.issue.number }}"
+            },
+            {
+              "id": "1696ae5d-dc09-4dba-8c21-070e7424001a",
+              "name": "command",
+              "type": "string",
+              "value": "={{ $json.headers['x-github-event'] === 'issue_comment' ? String(($json.body.comment && $json.body.comment.body) || '').trim().split(/\\s+/)[0] : 'pr_opened' }}"
+            },
+            {
+              "id": "b9071637-9f9b-4a6e-aaa5-2204ae1988bb",
+              "name": "model_role",
+              "type": "string",
+              "value": "={{ String(($json.body.comment && $json.body.comment.body) || '').trim().split(/\\s+/)[0] === '/make_other_ai_review' ? 'other' : 'main' }}"
+            },
+            {
+              "id": "ff68f2fb-57e2-4d19-ad63-41b77b5ba57c",
+              "name": "model_id",
+              "type": "string",
+              "value": "={{ String(($json.body.comment && $json.body.comment.body) || '').trim().split(/\\s+/)[0] === '/make_other_ai_review' ? 'nvidia/nemotron-3.5-lightning:free' : 'nvidia/nemotron-3.5-super-vl:free' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "PR context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        8096,
+        2816
+      ],
+      "id": "1ab7d866-b364-4370-b393-8e21fe9dc8bd"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bedc11a4-fe71-4e23-8b84-6a4d156d6180",
+                    "leftValue": "={{ $json.model_role === 'main' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "main"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "206459f3-441c-4d44-be04-de5547e35b97",
+                    "leftValue": "={{ $json.model_role === 'other' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "other"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Which model",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        8320,
+        2816
+      ],
+      "id": "30645c38-68c8-4f8c-be33-a1117880f8ae"
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "HN6GmSB7B6xFwWD2",
+          "mode": "id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "repo",
+              "keyValue": "={{ $json.repo }}"
+            },
+            {
+              "keyName": "pr_number",
+              "keyValue": "={{ $json.pr_number }}"
+            }
+          ]
+        }
+      },
+      "name": "PR not reviewed yet?",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        8544,
+        2704
+      ],
+      "id": "898ac015-be15-4cc4-af30-223338db7774"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $('PR context').first().json.repo }}/pulls/{{ $('PR context').first().json.pr_number }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.v3.diff"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Get PR diff",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        8752,
+        2816
+      ],
+      "id": "d5cfb1eb-8e56-419c-a918-6f5de9cf9135",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Split diff into hunks\" (Run Once for All Items).\n// Input: one item, json.data = unified diff of the PR (Accept: application/vnd.github.v3.diff).\n// Output: one item per hunk with the new-file line numbers we are allowed to comment on.\nconst diff = String($input.first().json.data || '');\nconst hunks = [];\nlet path = null, cur = null, newLine = 0;\nfor (const raw of diff.split('\\n')) {\n  if (raw.startsWith('diff --git ')) { cur = null; path = null; continue; }\n  if (raw.startsWith('+++ ')) { path = raw === '+++ /dev/null' ? null : raw.slice(4).replace(/^b\\//, ''); continue; }\n  if (raw.startsWith('--- ')) continue;\n  const h = raw.match(/^@@ -\\d+(?:,\\d+)? \\+(\\d+)(?:,\\d+)? @@(.*)$/);\n  if (h) {\n    if (!path) { cur = null; continue; }            // deleted file: nothing on the RIGHT side\n    newLine = Number(h[1]);\n    cur = { path, header: raw, lines: [], added: [], removed: 0, commentable: [] };\n    hunks.push(cur);\n    continue;\n  }\n  if (!cur || raw === \"\") continue;\n  if (raw.startsWith('\\\\')) continue;               // \"\\ No newline at end of file\"\n  const sign = raw[0], text = raw.slice(1);\n  if (sign === '+') { cur.lines.push(`${newLine} + ${text}`); cur.added.push(newLine); cur.commentable.push(newLine); newLine++; }\n  else if (sign === '-') { cur.lines.push(`   - ${text}`); cur.removed++; }\n  else if (sign === ' ') { cur.lines.push(`${newLine}   ${text}`); cur.commentable.push(newLine); newLine++; }\n}\nconst filtered = hunks.filter(h => (h.added.length > 0 || h.removed > 0) && h.commentable.length > 0);\nreturn filtered.map((h, i) => ({ json: {\n  hunk_index: i + 1,\n  hunk_total: filtered.length,\n  path: h.path,\n  header: h.header,\n  numbered_hunk: h.lines.join('\\n'),\n  added_lines: h.added,\n  commentable_lines: h.commentable,\n  anchor_line: h.added.length > 0 ? h.added[h.added.length - 1] : h.commentable[0],\n}}));\n"
+      },
+      "name": "Split diff into hunks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8976,
+        2816
+      ],
+      "id": "a3ffe368-b8eb-4e25-a382-1cf5b45e7f7c"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=File: {{ $json.path }}\nHunk {{ $json.hunk_index }} of {{ $json.hunk_total }}: {{ $json.header }}\n\nThe number on the left is the line number in the NEW version of the file; `+` marks an added line, `-` marks a removed line (no line number), and unmarked lines are context.\n\n```\n{{ $json.numbered_hunk }}\n```\n\nFind the most important issue in this hunk: a bug, regression, security/performance problem, or best-practices violation. Give a concrete recommendation and a short fix example.\n\nReturn JSON:\n- line: line number from this hunk (must be in {{ JSON.stringify($json.commentable_lines) }}; prefer an added line from {{ JSON.stringify($json.added_lines) }}).\n- comment: review comment written strictly in Russian.\nIf there are no issues, return line = {{ $json.anchor_line }} and comment = \"Замечаний нет.\"",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior Python developer performing a code review of a single diff hunk from a pull request. Write the review comment strictly in Russian."
+        }
+      },
+      "name": "Code Review Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        9200,
+        2816
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "id": "f603b29f-3bc3-4d3e-b57b-1e5cf75e2639"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "={{ $('PR context').first().json.model_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "name": "Review model (by command)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        9152,
+        3024
+      ],
+      "id": "79e1bc9e-b1b3-4b19-b22d-faff16170c7c",
+      "credentials": {
+        "openAiApi": {
+          "id": "wQwxkibLDzETOcVx",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"line\": 25,\n  \"comment\": \"Условие стало `quantity < 0`: теперь в корзину можно добавить 0 штук. Верните `<= 0`.\"\n}"
+      },
+      "name": "Review JSON format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        9344,
+        3024
+      ],
+      "id": "90165612-b3bc-4bd6-b16b-baffe8805b58"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Build inline review\" (Run Once for All Items).\n// Pairs each agent answer with its hunk (same index) and validates the line number.\nconst hunks = $('Split diff into hunks').all().map(i => i.json);\nconst ctx = $('PR context').first().json;\nconst comments = [];\n$input.all().forEach((item, i) => {\n  const h = hunks[i];\n  const out = item.json.output || {};\n  let line = Number(out.line);\n  const valid = h.commentable_lines.includes(line);\n  if (!valid) line = h.anchor_line;                 // model pointed outside the block -> anchor to its last added line\n  const text = String(out.comment || '').trim() || 'Замечаний нет.';\n  comments.push({ path: h.path, line, side: 'RIGHT',\n    body: `**Блок ${h.hunk_index}/${hunks.length}** \\`${h.header}\\`${valid ? '' : ' _(строка уточнена автоматически)_'}\\n\\n${text}` });\n});\nreturn [{ json: {\n  repo: ctx.repo, pr_number: ctx.pr_number,\n  review: { event: 'COMMENT', comments,\n    body: `**AI review** · модель \\`${ctx.model_id}\\` · команда \\`${ctx.command}\\` · блоков: ${comments.length}` },\n}}];\n"
+      },
+      "name": "Build inline review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9456,
+        2816
+      ],
+      "id": "f339bec7-5859-4403-a075-8d53e5460809"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/pulls/{{ $json.pr_number }}/reviews",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.review) }}",
+        "options": {}
+      },
+      "name": "Post inline review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        9680,
+        2816
+      ],
+      "id": "b1e7f34e-c859-4fb6-8b12-33584c406c68",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "GooseBananovy",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-review-lab",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('PR context').first().json.pr_number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "ReviewedByAI"
+            }
+          ]
+        }
+      },
+      "name": "Add label ReviewedByAI",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        9904,
+        2816
+      ],
+      "webhookId": "7d994a1c-8182-49b4-a5f1-f26dbf051fc3",
+      "id": "146cdada-c752-4bfb-bc41-7f0f7b544c82",
+      "credentials": {
+        "githubApi": {
+          "id": "5cwh1oGuZIC6Oq4K",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "HN6GmSB7B6xFwWD2",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "value": {
+            "repo": "={{ $('PR context').first().json.repo }}",
+            "pr_number": "={{ $('PR context').first().json.pr_number }}",
+            "model": "={{ $('PR context').first().json.model_id }}",
+            "command": "={{ $('PR context').first().json.command }}"
+          },
+          "schema": [
+            {
+              "id": "repo",
+              "displayName": "repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pr_number",
+              "displayName": "pr_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Save reviewed PR",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        10112,
+        2816
+      ],
+      "id": "204a456f-197f-4fa6-982a-94b8e07a407a"
+    }
+  ],
+  "connections": {
+    "GitHub events": {
+      "main": [
+        [
+          {
+            "node": "Route event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route event": {
+      "main": [
+        [
+          {
+            "node": "PR context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PR context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PR context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR context": {
+      "main": [
+        [
+          {
+            "node": "Which model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which model": {
+      "main": [
+        [
+          {
+            "node": "PR not reviewed yet?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get PR diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR not reviewed yet?": {
+      "main": [
+        [
+          {
+            "node": "Get PR diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get PR diff": {
+      "main": [
+        [
+          {
+            "node": "Split diff into hunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split diff into hunks": {
+      "main": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Review Agent": {
+      "main": [
+        [
+          {
+            "node": "Build inline review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build inline review": {
+      "main": [
+        [
+          {
+            "node": "Post inline review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post inline review": {
+      "main": [
+        [
+          {
+            "node": "Add label ReviewedByAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review JSON format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label ReviewedByAI": {
+      "main": [
+        [
+          {
+            "node": "Save reviewed PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review model (by command)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
