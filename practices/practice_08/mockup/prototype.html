@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Макет-прототип — AI Issue Triage Portal</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-hover: #1e3a8a;
+      --primary-soft: #eff6ff;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --bug-bg: #fef2f2; --bug-fg: #b91c1c;
+      --feature-bg: #ecfeff; --feature-fg: #0e7490;
+      --task-bg: #eff6ff; --task-fg: #1d4ed8;
+      --triage-bg: #fffbeb; --triage-fg: #b45309;
+      --success-bg: #f0fdf4; --success-fg: #166534; --success-bd: #bbf7d0;
+      --error-bg: #fef2f2; --error-fg: #991b1b; --error-bd: #fecaca;
+      --radius: 12px;
+      --space-1: 8px;
+      --space-2: 16px;
+      --space-3: 24px;
+      --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: #0f172a;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Mockup control toolbar */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 20px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .proto-bar strong { font-size: 13px; letter-spacing: 0.02em; margin-right: 8px; color: #93c5fd; }
+    .proto-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .proto-btn:hover { background: #334155; }
+    .proto-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .proto-btn:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+    .spacer { flex: 1; }
+
+    /* Viewport frame */
+    .stage {
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+    .device-frame {
+      width: 100%;
+      max-width: 1120px;
+      background: var(--bg);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+      transition: max-width 0.2s ease;
+    }
+    .device-frame.mobile {
+      max-width: 390px;
+      border: 6px solid #1e293b;
+    }
+
+    /* AppBar */
+    .appbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .brand span { display: block; font-size: 12px; color: var(--text-muted); }
+    .repo-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Main grid */
+    .container {
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .device-frame.mobile .container {
+      grid-template-columns: 1fr;
+      padding: 16px;
+      gap: 16px;
+    }
+    .device-frame.mobile .repo-pill { display: none; }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+    .card .sub { margin: 0 0 16px; font-size: 13px; color: var(--text-muted); }
+
+    /* Form controls (MUI TextField equivalent) */
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    .field input.err, .field textarea.err { border-color: #dc2626; background: #fffafb; }
+    .field input:disabled, .field textarea:disabled { background: #f1f5f9; color: #64748b; }
+    .helper { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .helper.err { color: #b91c1c; font-weight: 500; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-outline {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Alerts */
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      border: 1px solid;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .alert.success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+    .alert.error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+
+    /* Issue cards */
+    .issue-list { display: flex; flex-direction: column; gap: 10px; }
+    .issue-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .issue-card:hover { border-color: #93c5fd; }
+    .issue-card.new-highlight { border-color: #22c55e; background: #f0fdf4; }
+    .issue-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .issue-num { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .issue-title { font-size: 14.5px; font-weight: 600; margin: 0; }
+    .issue-meta { font-size: 12px; color: var(--text-muted); }
+
+    .chip {
+      display: inline-flex; align-items: center;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+    }
+    .chip.bug { background: var(--bug-bg); color: var(--bug-fg); }
+    .chip.feature { background: var(--feature-bg); color: var(--feature-fg); }
+    .chip.task { background: var(--task-bg); color: var(--task-fg); }
+    .chip.needs-triage { background: var(--triage-bg); color: var(--triage-fg); }
+
+    /* Skeleton & Spinner */
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff; border-radius: 50%; display: inline-block;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .skeleton {
+      height: 76px; border-radius: 10px;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+    }
+    .empty-box {
+      text-align: center; padding: 40px 20px;
+      border: 1px dashed #cbd5e1; border-radius: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Dialog preview */
+    .dialog-backdrop {
+      margin-top: 16px;
+      background: rgba(15, 23, 42, 0.06);
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .dialog-box {
+      background: #fff; border-radius: 10px; padding: 16px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    }
+    .dialog-box h3 { margin: 0 0 8px; font-size: 15px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* AI notes panel */
+    .ai-notes {
+      max-width: 1120px;
+      margin: 0 auto 40px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px 24px;
+      font-size: 13.5px;
+    }
+    .ai-notes h3 { margin: 0 0 10px; color: #93c5fd; font-size: 15px; }
+    .ai-notes ul { margin: 6px 0 0 18px; padding: 0; }
+    .ai-notes li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="proto-bar" role="toolbar" aria-label="Переключатель состояний макета">
+    <strong>МАКЕТ · AI Issue Triage Portal</strong>
+    <button class="proto-btn active" data-state="initial">1. Исходный</button>
+    <button class="proto-btn" data-state="validation">2. Ввод и валидация</button>
+    <button class="proto-btn" data-state="loading">3. Загрузка / Отправка</button>
+    <button class="proto-btn" data-state="success">4. Успех + Диалог</button>
+    <button class="proto-btn" data-state="empty">5. Пустой список</button>
+    <button class="proto-btn" data-state="error">6. Ошибка + Повтор</button>
+    <span class="spacer"></span>
+    <button class="proto-btn" id="toggleViewport">Вид: Desktop (1120px)</button>
+  </div>
+
+  <div class="stage">
+    <div class="device-frame" id="frame">
+      <header class="appbar">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">AI</div>
+          <div>
+            <h1>AI Issue Triage Portal</h1>
+            <span>Автоклассификация обращений через n8n + GitHub Issues</span>
+          </div>
+        </div>
+        <span class="repo-pill">GooseBananovy/n8n-review-lab</span>
+      </header>
+
+      <main class="container" id="appCanvas"></main>
+    </div>
+  </div>
+
+  <section class="ai-notes">
+    <h3>Заметки по проектированию и итерациям макета</h3>
+    <ul>
+      <li><strong>Базовая концепция (AI-прототип):</strong> двухколоночная компоновка (слева форма обращения, справа лента Issues с цветными чипами типов), палитра MUI Indigo/Slate, скелетоны при загрузке, диалог просмотра деталей.</li>
+      <li><strong>Доработки после ревью прототипа:</strong>
+        (1) добавили явный бейдж эскалации <code>needs-triage</code> (янтарный) и пояснение confidence, чтобы интерфейс точно отражал порог уверенности классификатора в n8n (0.8);
+        (2) вынесли явную валидацию до отправки (минимум 3 символа для заголовка) и состояние блокировки полей + кнопки во время отправки (защита от двойного клика / повторного Enter);
+        (3) усилили видимый <code>:focus-visible</code> контур (3px solid <code>#2563eb</code>) для прохождения сценария с клавиатуры;
+        (4) добавили переключение в мобильную ширину <code>390px</code> (1 колонка, скрытие вторичной плашки репозитория).</li>
+    </ul>
+  </section>
+
+  <script>
+    const SAMPLE_ISSUES = [
+      { number: 11, title: 'shipping_cost() возвращает float вместо int при express=True', type: 'bug', confidence: 0.95, state: 'open' },
+      { number: 10, title: 'что-то сломалось', type: 'needs-triage', confidence: 0.3, state: 'open' },
+      { number: 9, title: 'Настроить GitHub Actions CI для прогона python unittest', type: 'task', confidence: 1.0, state: 'open' },
+      { number: 8, title: 'Добавить поддержку фиксированных промокодов (-500 руб)', type: 'feature', confidence: 0.95, state: 'open' },
+    ];
+
+    function issueCard(it, highlight = false) {
+      return `
+        <article class="issue-card ${highlight ? 'new-highlight' : ''}" tabindex="0">
+          <div class="issue-top">
+            <span class="issue-num">#${it.number} · ${it.state}</span>
+            <span class="chip ${it.type}">${it.type}</span>
+          </div>
+          <p class="issue-title">${it.title}</p>
+          <div class="issue-meta">Нажмите Enter или кликните для просмотра деталей</div>
+        </article>`;
+    }
+
+    function render(state) {
+      const isLoading = state === 'loading';
+      const isValidation = state === 'validation';
+      const isSuccess = state === 'success';
+      const isEmpty = state === 'empty';
+      const isError = state === 'error';
+
+      const formAlert = isSuccess
+        ? `<div class="alert success" role="status">
+             <strong>Заявка #12 создана и классифицирована!</strong>
+             <span>Тип: <b>bug</b> (уверенность 0.96) · Лейбл <code>bug</code> проставлен через n8n.</span>
+           </div>`
+        : isError
+        ? `<div class="alert error" role="alert">
+             <strong>Не удалось отправить заявку (502 / сеть недоступна).</strong>
+             <span>Введённые данные сохранены — исправьте или нажмите «Повторить попытку».</span>
+             <div><button class="btn-outline" type="button">Повторить попытку</button></div>
+           </div>`
+        : '';
+
+      const titleVal = isValidation ? 'ab' : (isLoading || isError ? 'Не применяется промокод WELCOME10 на пустую корзину' : '');
+      const bodyVal = isLoading || isError ? 'Шаги воспроизведения: создать Cart(), вызвать apply_promo("WELCOME10"), затем total().' : '';
+
+      const leftCol = `
+        <section class="card" aria-label="Форма создания заявки">
+          <h2>Новое обращение</h2>
+          <p class="sub">Заявка уйдёт в n8n → AI-классификатор → GitHub Issue</p>
+          ${formAlert}
+          <form onsubmit="return false">
+            <div class="field">
+              <label for="f-title">Заголовок обращения *</label>
+              <input id="f-title" class="${isValidation ? 'err' : ''}" value="${titleVal}" placeholder="Например: Ошибка расчёта скидки в Cart.total()" ${isLoading ? 'disabled' : ''} />
+              <div class="helper ${isValidation ? 'err' : ''}">
+                ${isValidation ? 'Заголовок должен содержать минимум 3 символа' : 'Кратко опишите проблему или идею (от 3 до 140 символов)'}
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-body">Подробное описание</label>
+              <textarea id="f-body" rows="4" placeholder="Шаги воспроизведения, ожидаемый результат или детали задачи..." ${isLoading ? 'disabled' : ''}>${bodyVal}</textarea>
+              <div class="helper">Если описание расплывчатое — n8n назначит лейбл needs-triage</div>
+            </div>
+            <button class="btn-primary" type="submit" ${isLoading ? 'disabled' : ''}>
+              ${isLoading ? '<span class="spinner"></span> Классификация и создание Issue...' : 'Отправить заявку'}
+            </button>
+          </form>
+        </section>`;
+
+      let rightContent = '';
+      if (isLoading) {
+        rightContent = `<div class="issue-list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>`;
+      } else if (isEmpty) {
+        rightContent = `<div class="empty-box"><strong>Заявок пока нет</strong><p>Создайте первое обращение в форме слева или сбросьте фильтр.</p></div>`;
+      } else if (isError) {
+        rightContent = `<div class="alert error" role="alert"><strong>Ошибка загрузки списка Issues</strong><span>Сервер вернул 500 Internal Server Error.</span><div><button class="btn-outline" type="button">Повторить загрузку</button></div></div>`;
+      } else {
+        const list = isSuccess
+          ? [{ number: 12, title: 'Не применяется промокод WELCOME10 на пустую корзину', type: 'bug', state: 'open' }, ...SAMPLE_ISSUES]
+          : SAMPLE_ISSUES;
+        rightContent = `<div class="issue-list">${list.map((it, idx) => issueCard(it, isSuccess && idx === 0)).join('')}</div>`;
+      }
+
+      const dialogPreview = isSuccess ? `
+        <div class="dialog-backdrop" role="dialog" aria-label="Детали заявки #12">
+          <div class="dialog-box">
+            <div class="issue-top">
+              <h3>#12 · Не применяется промокод WELCOME10 на пустую корзину</h3>
+              <span class="chip bug">bug · 0.96</span>
+            </div>
+            <p class="issue-meta">Классифицировано через n8n Issue Classifier и сохранено в GitHub.</p>
+            <p style="font-size:13.5px;margin:10px 0">Шаги воспроизведения: создать Cart(), вызвать apply_promo("WELCOME10"), затем total().</p>
+            <div class="dialog-actions">
+              <button class="btn-outline" type="button">Открыть на GitHub ↗</button>
+              <button class="btn-primary" style="width:auto;padding:7px 14px" type="button">Закрыть (Esc)</button>
+            </div>
+          </div>
+        </div>` : '';
+
+      const rightCol = `
+        <section class="card" aria-label="Список обращений">
+          <div class="issue-top" style="margin-bottom:10px">
+            <div>
+              <h2>Обращения в репозитории</h2>
+              <p class="sub" style="margin:0">Живые данные из GitHub через n8n webhook</p>
+            </div>
+            <button class="btn-outline" type="button">Обновить</button>
+          </div>
+          <div class="tabs" role="tablist">
+            <button class="tab active">Все (${isEmpty ? 0 : isSuccess ? 5 : 4})</button>
+            <button class="tab">bug</button>
+            <button class="tab">feature</button>
+            <button class="tab">task</button>
+            <button class="tab">needs-triage</button>
+          </div>
+          ${rightContent}
+          ${dialogPreview}
+        </section>`;
+
+      document.getElementById('appCanvas').innerHTML = leftCol + rightCol;
+    }
+
+    document.querySelectorAll('.proto-btn[data-state]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.proto-btn[data-state]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render(btn.dataset.state);
+      });
+    });
+
+    document.getElementById('toggleViewport').addEventListener('click', (e) => {
+      const frame = document.getElementById('frame');
+      const mobile = frame.classList.toggle('mobile');
+      e.target.textContent = mobile ? 'Вид: Mobile (390px)' : 'Вид: Desktop (1120px)';
+    });
+
+    render('initial');
+  </script>
+</body>
+</html>
