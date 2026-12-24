@@ -1,0 +1,153 @@
+{
+  "name": "7.2 Issue classifier (sub-workflow)",
+  "nodes": [
+    {
+      "name": "Called with title + body",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "title"
+            },
+            {
+              "name": "body"
+            }
+          ]
+        }
+      },
+      "id": "50646af5-e937-4dec-9e37-fa0a215e6878"
+    },
+    {
+      "name": "Classify issue",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        240,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "promptType": "define",
+        "text": "=Classify a GitHub Issue for a Python e-commerce cart repository. The title and body may be in any language.\n\nTitle: {{ $json.title }}\nBody:\n{{ $json.body || '(empty)' }}\n\nAllowed types:\n- bug: broken behavior, error, crash, wrong result, or regression.\n- feature: request for a new capability or behavior not yet present.\n- task: engineering work without changing user-facing behavior (refactoring, tests, docs, dependencies, CI).\n- unknown: cannot determine the type (too short, vague, or off-topic).\n\nReturn JSON with:\n- type: one of \"bug\", \"feature\", \"task\", \"unknown\".\n- confidence: float from 0 to 1. If the text is too short or ambiguous, set confidence below 0.8 (also provide confidence for unknown).",
+        "hasOutputParser": true
+      },
+      "id": "b7e2ba5e-2c0e-4128-94b5-20428427d44e"
+    },
+    {
+      "name": "Classifier model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        520
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "wQwxkibLDzETOcVx",
+          "name": "OpenAI account"
+        }
+      },
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "nvidia/nemotron-3.5-super-vl:free",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "9f03690a-311d-4eca-a3c3-22156c8798d2"
+    },
+    {
+      "name": "Type + confidence JSON",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        380,
+        520
+      ],
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"type\": \"bug\",\n  \"confidence\": 0.91\n}"
+      },
+      "id": "f107b8f9-e2a6-44f5-941b-1e15a86d26e5"
+    },
+    {
+      "name": "Return type + confidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Normalize the model answer: type is one of bug/task/feature/unknown, confidence is a number 0..1.\nconst out = $input.first().json.output || {};\nconst allowed = ['bug', 'task', 'feature'];\nlet type = String(out.type || '').toLowerCase().trim();\nif (!allowed.includes(type)) type = 'unknown';\nlet confidence = Number(out.confidence);\nif (!Number.isFinite(confidence)) confidence = 0;\nif (confidence > 1 && confidence <= 100) confidence = confidence / 100; // \"85\" -> 0.85\nconfidence = Math.min(Math.max(confidence, 0), 1);\nreturn [{ json: { type, confidence } }];"
+      },
+      "id": "d83e989c-8265-41e7-b1d9-fec257c78ec1"
+    }
+  ],
+  "connections": {
+    "Called with title + body": {
+      "main": [
+        [
+          {
+            "node": "Classify issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify issue": {
+      "main": [
+        [
+          {
+            "node": "Return type + confidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classifier model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify issue",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Type + confidence JSON": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify issue",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {},
+  "tags": []
+}
