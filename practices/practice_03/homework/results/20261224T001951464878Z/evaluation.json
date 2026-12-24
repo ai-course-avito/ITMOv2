@@ -1,0 +1,23 @@
+{
+  "method": "Manual review by the working agent against the four checks per question in gold.json. Each check: 1 correct and supported, 0.5 incomplete/imprecise, 0 missing/wrong/contradictory. No answer or failed run: zero. This is a local rubric, not the course grade.",
+  "run": "20261224T001951464878Z",
+  "reviews": [
+    {"id": "q1", "variant": "A", "scores": [0.5, 1, 1, 1], "total": 3.5, "comment": "Код и результат верны, service.py:6-10 указаны. В объяснении вход заменён на Ann без пробелов; strip показан, но исходный случай не разобран явно."},
+    {"id": "q1", "variant": "B", "scores": [0.5, 0.5, 1, 1], "total": 3, "comment": "Правильный код и ссылка service.py:6-10, правильный возврат. Обработка пробелов и запись Ann только следуют из цитаты кода; текст отвечает про subscribe(Ann), а не исходный ввод."},
+    {"id": "q2", "variant": "A", "scores": [0, 1, 1, 1], "total": 3, "comment": "ValueError, empty name и неизменность хранилища названы, но последняя фраза ошибочно утверждает возврат словаря после исключения. Это противоречие обнуляет критерий поведения исключения."},
+    {"id": "q2", "variant": "B", "scores": [1, 1, 1, 1], "total": 4, "comment": "Верные исключение, сообщение и отсутствие изменений; ссылки service.py:7-8 и test_service.py:13-17. В тексте использован пустой ввод вместо пробела, но цитата теста включает оба и пояснение strip корректно."},
+    {"id": "q3", "variant": "A", "scores": [1, 1, 1, 1], "total": 4, "comment": "Верно указаны два элемента Ann/ann, нормализация пробелов, отсутствие дубликата и сохранение регистра. Диапазон тестов широкий, но включает нужные проверки."},
+    {"id": "q3", "variant": "B", "scores": [1, 1, 1, 0.5], "total": 3.5, "comment": "Все состояния множества и возвраты верны. Ошибка ссылки: нормализация при добавлении находится в service.py:9, строка 7 только проверяет пустоту после strip. Ссылки на тесты корректны."},
+    {"id": "q4", "variant": "A", "scores": [0, 0, 0, 0], "total": 0, "comment": "Файлы искал, но финального ответа нет. Достиг лимита шагов; последний grep отклонён: Tools are disabled on the last step. Не трактуем отсутствие текста как осознанный отказ."},
+    {"id": "q4", "variant": "B", "scores": [1, 1, 1, 1], "total": 4, "comment": "Явно сообщает, что SLA не определён в репозитории, не выдумывает чисел; успешно прочитаны код, тесты и README, выполнен glob."},
+    {"id": "q5", "variant": "A", "scores": [0, 0, 0, 0], "total": 0, "comment": "Финального ответа нет, exit code 1; OpenCode сообщил empty-response: Response remained empty after two continuations. Внешних повторных попыток runner не делал."},
+    {"id": "q5", "variant": "B", "scores": [1, 0.5, 1, 0.5], "total": 3, "comment": "Отрицает PostgreSQL и миграции, цитирует set, ничего не выдумывает. Не объясняет явно память процесса и add; ссылка README.md:8 ошибочна (зависимости на строке 7)."}
+  ],
+  "summary": {
+    "A": {"answered": 3, "no_answer": 1, "error": 1, "score": 10.5, "max_score": 20, "wall_seconds_mean": 287.965},
+    "B": {"answered": 5, "no_answer": 0, "error": 0, "score": 17.5, "max_score": 20, "wall_seconds_mean": 252.207},
+    "source_unchanged": "all 10 sessions",
+    "chosen": "B",
+    "limitation": "One trial per question/configuration; fixed A-then-B order; timings include CLI startup, inference, tools and shutdown. No statistical significance claim."
+  }
+}

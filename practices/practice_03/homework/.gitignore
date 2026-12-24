@@ -1,0 +1,5 @@
+__pycache__/
+.runtime/
+results/*/raw/
+# This is a public, key-free config required for submission.
+!opencode.json

@@ -1,0 +1,41 @@
+[
+  {
+    "answer": "**subscribe() работает следующим образом:**\n\n1. **Глобальная переменная `subscribers`**: хранит список уникальных подписчиков (set)\n\n2. **Функция `subscribe(name)`**:\n   - Проверяет, не пустое ли имя (`if not name.strip()`)\n   - Если пустое — raises `ValueError(\"empty name\")`\n   - Добавляет имя в set `subscribers`\n   - Возвращает `{\"subscribed\": True}`\n\n3. **Особенности**:\n   - Подписчики хранятся в **set** (для проверки дубликатов)\n   - Функция **не сохраняет данные** — подписчики не сохраняются в БД или API\n   - При перезапуске теста `subscribers` очищается через `setUp()`\n\n4. **Тесты показывают**:\n   - Подписки уникальны (дубликаты удаляются)\n   - Имя сохраняется после вызова\n   - Функция чувствительна к регистру (`\"Ann\"` ≠ `\"ann\"`)",
+    "tools": [
+      {
+        "tool": "read",
+        "status": "completed",
+        "input": {
+          "path": "<sandbox>/project/service.py"
+        },
+        "error": null
+      },
+      {
+        "tool": "read",
+        "status": "completed",
+        "input": {
+          "path": "<sandbox>/project/test_service.py"
+        },
+        "error": null
+      },
+      {
+        "tool": "read",
+        "status": "completed",
+        "input": {
+          "path": "<sandbox>/project/README.md"
+        },
+        "error": null
+      }
+    ],
+    "errors": [],
+    "malformed_lines": 0,
+    "variant": "B",
+    "question": "Как работает subscribe?",
+    "exit_code": 0,
+    "timed_out": false,
+    "wall_seconds": 267.949,
+    "source_unchanged": true,
+    "status": "answered",
+    "id": "demo"
+  }
+]

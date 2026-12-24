@@ -1,0 +1,8 @@
+FROM qwen3.5:2b
+PARAMETER num_ctx 8192
+PARAMETER num_predict 768
+PARAMETER num_thread 4
+PARAMETER temperature 0
+PARAMETER seed 42
+# Thinking is controlled in the request body, not with PARAMETER thinking.
+# A/B system prompts belong to OpenCode, not to the shared model.
