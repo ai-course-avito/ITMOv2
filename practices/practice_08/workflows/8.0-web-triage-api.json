@@ -1,0 +1,285 @@
+{
+  "name": "8.0 Web Triage API",
+  "nodes": [
+    {
+      "name": "GET issues webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "8f2a9c41-4d8e-4c7a-9b12-800000000001",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "triage-issues",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "80000000-0000-4000-8000-000000000001"
+    },
+    {
+      "name": "Fetch GitHub issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      },
+      "parameters": {
+        "url": "https://api.github.com/repos/GooseBananovy/n8n-review-lab/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "state", "value": "all" },
+            { "name": "per_page", "value": "30" }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/vnd.github+json" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "80000000-0000-4000-8000-000000000002"
+    },
+    {
+      "name": "Format issues list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const TYPES = ['bug', 'feature', 'task', 'needs-triage'];\nconst raw = $input.all().map(i => i.json).filter(x => x && x.number && !x.pull_request);\nconst items = raw.map(i => {\n  const labels = (i.labels || []).map(l => typeof l === 'string' ? l : l.name);\n  const type = TYPES.find(t => labels.includes(t)) || 'needs-triage';\n  return {\n    number: i.number,\n    title: i.title,\n    body: i.body || '',\n    state: i.state,\n    type,\n    labels,\n    author: (i.user && i.user.login) || 'unknown',\n    url: i.html_url,\n    createdAt: i.created_at,\n  };\n});\nreturn [{ json: { items } }];"
+      },
+      "id": "80000000-0000-4000-8000-000000000003"
+    },
+    {
+      "name": "Respond issues JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "80000000-0000-4000-8000-000000000004"
+    },
+    {
+      "name": "POST triage webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 320],
+      "webhookId": "8f2a9c41-4d8e-4c7a-9b12-800000000002",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triage-submit",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "80000000-0000-4000-8000-000000000005"
+    },
+    {
+      "name": "Validate payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 320],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const raw = $input.first().json.body || $input.first().json || {};\nconst title = String(raw.title || '').trim();\nconst body = String(raw.body || '').trim();\nif (title.length < 3 || title.length > 140) {\n  return [{ json: { valid: false, error: 'Заголовок должен содержать от 3 до 140 символов' } }];\n}\nif (body.length > 4000) {\n  return [{ json: { valid: false, error: 'Описание не должно превышать 4000 символов' } }];\n}\nreturn [{ json: { valid: true, title, body } }];"
+      },
+      "id": "80000000-0000-4000-8000-000000000006"
+    },
+    {
+      "name": "Payload valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "80000000-0000-4000-8000-000000000099",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "80000000-0000-4000-8000-000000000007"
+    },
+    {
+      "name": "Respond 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [700, 480],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "80000000-0000-4000-8000-000000000008"
+    },
+    {
+      "name": "Classify (sub-workflow)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [700, 260],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "sHUrBFae3vmx7bng",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "body": "={{ $json.body }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            { "id": "title", "displayName": "title", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string" },
+            { "id": "body", "displayName": "body", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string" }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "80000000-0000-4000-8000-000000000009"
+    },
+    {
+      "name": "Prepare GitHub issue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 260],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Validate payload').first().json;\nconst c = $input.first().json || {};\nconst allowed = ['bug', 'task', 'feature'];\nconst confidence = Number(c.confidence) || 0;\nconst confident = allowed.includes(c.type) && confidence >= 0.8;\nconst label = confident ? c.type : 'needs-triage';\nreturn [{ json: {\n  title: v.title,\n  body: v.body,\n  type: label,\n  rawType: c.type || 'unknown',\n  confidence,\n  needsTriage: !confident,\n  payload: { title: v.title, body: v.body, labels: [label] },\n} }];"
+      },
+      "id": "80000000-0000-4000-8000-000000000010"
+    },
+    {
+      "name": "Create GitHub issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 260],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/GooseBananovy/n8n-review-lab/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/vnd.github+json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "80000000-0000-4000-8000-000000000011"
+    },
+    {
+      "name": "Format created response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1420, 260],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const prep = $('Prepare GitHub issue').first().json;\nconst gh = $input.first().json || {};\nreturn [{ json: {\n  issue: {\n    number: gh.number,\n    title: gh.title || prep.title,\n    body: gh.body || prep.body,\n    state: gh.state || 'open',\n    type: prep.type,\n    confidence: prep.confidence,\n    needsTriage: prep.needsTriage,\n    labels: (gh.labels || []).map(l => typeof l === 'string' ? l : l.name),\n    author: (gh.user && gh.user.login) || 'GooseBananovy',\n    url: gh.html_url,\n    createdAt: gh.created_at,\n  }\n} }];"
+      },
+      "id": "80000000-0000-4000-8000-000000000012"
+    },
+    {
+      "name": "Respond 201 created",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1660, 260],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "id": "80000000-0000-4000-8000-000000000013"
+    }
+  ],
+  "connections": {
+    "GET issues webhook": {
+      "main": [[{ "node": "Fetch GitHub issues", "type": "main", "index": 0 }]]
+    },
+    "Fetch GitHub issues": {
+      "main": [[{ "node": "Format issues list", "type": "main", "index": 0 }]]
+    },
+    "Format issues list": {
+      "main": [[{ "node": "Respond issues JSON", "type": "main", "index": 0 }]]
+    },
+    "POST triage webhook": {
+      "main": [[{ "node": "Validate payload", "type": "main", "index": 0 }]]
+    },
+    "Validate payload": {
+      "main": [[{ "node": "Payload valid?", "type": "main", "index": 0 }]]
+    },
+    "Payload valid?": {
+      "main": [
+        [{ "node": "Classify (sub-workflow)", "type": "main", "index": 0 }],
+        [{ "node": "Respond 400", "type": "main", "index": 0 }]
+      ]
+    },
+    "Classify (sub-workflow)": {
+      "main": [[{ "node": "Prepare GitHub issue", "type": "main", "index": 0 }]]
+    },
+    "Prepare GitHub issue": {
+      "main": [[{ "node": "Create GitHub issue", "type": "main", "index": 0 }]]
+    },
+    "Create GitHub issue": {
+      "main": [[{ "node": "Format created response", "type": "main", "index": 0 }]]
+    },
+    "Format created response": {
+      "main": [[{ "node": "Respond 201 created", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {},
+  "tags": []
+}
