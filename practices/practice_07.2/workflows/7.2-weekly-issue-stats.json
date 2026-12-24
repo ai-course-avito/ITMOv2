@@ -1,0 +1,655 @@
+{
+  "name": "7.2 Weekly issue stats",
+  "nodes": [
+    {
+      "name": "Every Monday 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * MON"
+            }
+          ]
+        }
+      },
+      "id": "779dd322-3ffe-4582-9e8d-cf5c0855fe18"
+    },
+    {
+      "name": "Week window",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "775c003a-5190-4e90-8f77-39127b51ae6a",
+              "name": "repo",
+              "type": "string",
+              "value": "GooseBananovy/n8n-review-lab"
+            },
+            {
+              "id": "3657f6f6-f99d-438a-b107-ea8d7a66c45e",
+              "name": "since",
+              "type": "string",
+              "value": "={{ $now.minus({ days: 7 }).toUTC().toISO({ suppressMilliseconds: true }) }}"
+            },
+            {
+              "id": "367d418e-4682-4974-96fd-0ee1e57d461e",
+              "name": "until",
+              "type": "string",
+              "value": "={{ $now.toUTC().toISO({ suppressMilliseconds: true }) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6d0027c0-02ad-4990-9f7e-1326e4680744"
+    },
+    {
+      "name": "Opened this week",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      },
+      "executeOnce": true,
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Week window').first().json.repo }} is:issue created:{{ $('Week window').first().json.since }}..{{ $('Week window').first().json.until }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0f161c9-2689-4e92-88ef-6d47044da248"
+    },
+    {
+      "name": "Closed this week",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      },
+      "executeOnce": true,
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Week window').first().json.repo }} is:issue closed:{{ $('Week window').first().json.since }}..{{ $('Week window').first().json.until }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "600da980-c8bf-4610-af98-94379cadd1ff"
+    },
+    {
+      "name": "Open + assigned (in progress)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      },
+      "executeOnce": true,
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Week window').first().json.repo }} is:issue is:open assignee:*"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fb2db962-3391-468a-bd66-afc88f5e97d6"
+    },
+    {
+      "name": "Open + unassigned (waiting)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jxLKFfUmsMeritWS",
+          "name": "Bearer Auth account"
+        }
+      },
+      "executeOnce": true,
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Week window').first().json.repo }} is:issue is:open no:assignee"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a08bca4a-762a-458c-a7ba-d97b4b9a5166"
+    },
+    {
+      "name": "Group stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Code node \"Group stats\": issues of the week grouped by type (label) and by author.\n// Input: four GitHub search results (one item each), referenced by node name.\nconst TYPES = ['bug', 'feature', 'task', 'needs-triage'];\nconst NO_TYPE = 'без типа';\nconst METRICS = {\n  opened: { node: 'Opened this week', title: 'Открыто за неделю' },\n  closed: { node: 'Closed this week', title: 'Закрыто за неделю' },\n  in_progress: { node: 'Open + assigned (in progress)', title: 'В работе' },\n  waiting: { node: 'Open + unassigned (waiting)', title: 'Ждёт исполнителя' },\n};\nconst keys = Object.keys(METRICS);\nconst zero = () => Object.fromEntries(keys.map(k => [k, 0]));\nconst typeOf = issue => {\n  const labels = (issue.labels || []).map(l => l.name);\n  return TYPES.find(t => labels.includes(t)) || NO_TYPE;\n};\n\nconst byType = Object.fromEntries([...TYPES, NO_TYPE].map(t => [t, zero()]));\nconst byAuthor = {};\nconst totals = zero();\nfor (const k of keys) {\n  const items = $(METRICS[k].node).first().json.items || [];\n  for (const issue of items) {\n    byType[typeOf(issue)][k]++;\n    const author = (issue.user && issue.user.login) || '?';\n    (byAuthor[author] = byAuthor[author] || zero())[k]++;\n    totals[k]++;\n  }\n}\nif (Object.values(byType[NO_TYPE]).every(v => v === 0)) delete byType[NO_TYPE];\n\nconst w = $('Week window').first().json;\nconst day = iso => iso.slice(0, 10);\nreturn [{ json: {\n  repo: w.repo, week_start: day(w.since), week_end: day(w.until),\n  metrics: Object.fromEntries(keys.map(k => [k, METRICS[k].title])),\n  by_type: byType, by_author: byAuthor, totals,\n} }];\n"
+      },
+      "id": "e6e8e39b-1354-4273-aa65-d357522977de"
+    },
+    {
+      "name": "Previous weeks (Data Table)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "KBO9FRCKgLyCfaQG",
+          "mode": "id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "repo",
+              "keyValue": "={{ $('Group stats').first().json.repo }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "21d38806-880e-479e-a7d4-ad4a65be51a4"
+    },
+    {
+      "name": "Compute Δ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Code node \"Compute Δ\": this week vs the previous saved week from the Data Table.\n// Previous week = the latest row of the same repo whose week_start is earlier than this week's.\nconst cur = $('Group stats').first().json;\nconst rows = $('Previous weeks (Data Table)').all().map(i => i.json).filter(r => r && r.repo === cur.repo);\nconst prev = rows\n  .filter(r => r.week_start < cur.week_start)\n  .sort((a, b) => (a.week_start < b.week_start ? 1 : a.week_start > b.week_start ? -1 : (b.id || 0) - (a.id || 0)))[0] || null;\n\nconst keys = Object.keys(cur.totals);\nconst diff = (now, before) => Object.fromEntries(keys.map(k => [k, before ? (now[k] || 0) - (before[k] || 0) : null]));\nlet prevByType = {};\nif (prev) { try { prevByType = JSON.parse(prev.by_type || '{}'); } catch (e) { prevByType = {}; } }\n\nconst delta = {\n  totals: diff(cur.totals, prev),\n  by_type: Object.fromEntries(Object.keys(cur.by_type).map(t => [t, diff(cur.by_type[t], prev ? (prevByType[t] || {}) : null)])),\n};\nreturn [{ json: {\n  ...cur,\n  previous: prev ? { week_start: prev.week_start, week_end: prev.week_end, totals: Object.fromEntries(keys.map(k => [k, prev[k]])), by_type: prevByType, note: prev.note || '' } : null,\n  delta,\n} }];\n"
+      },
+      "id": "44e0c233-2e14-499c-a298-5049cbb5c67c"
+    },
+    {
+      "name": "AI comment of the week",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1980,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an engineering team lead writing a brief commentary on the weekly GitHub Issues statistics for repository {{ $json.repo }}.\n\nCurrent week ({{ $json.week_start }} to {{ $json.week_end }}), by type:\n{{ JSON.stringify($json.by_type) }}\nTotals: {{ JSON.stringify($json.totals) }}\n\nPrevious week: {{ $json.previous ? JSON.stringify($json.previous.totals) + ' (by type: ' + JSON.stringify($json.previous.by_type) + ')' : 'no data' }}\nDelta vs previous week (totals): {{ JSON.stringify($json.delta.totals) }}\nDelta by type: {{ JSON.stringify($json.delta.by_type) }}\n\nMetrics: opened = opened this week, closed = closed this week, in_progress = open with assignee, waiting = open without assignee.\n\nWrite 3-5 sentences strictly in Russian: summarize what changed compared to the previous week, highlight key risks (e.g., growth in bugs, unassigned issues, or needs-triage), and give one concrete recommendation for next week. Base your answer strictly on these numbers and do not invent facts. Plain text only, no headings or bullet lists."
+      },
+      "id": "877dbda8-5f82-4195-a37b-d3ede008c14c"
+    },
+    {
+      "name": "Comment model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        520
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "wQwxkibLDzETOcVx",
+          "name": "OpenAI account"
+        }
+      },
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "nvidia/nemotron-3.5-super-vl:free",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "0c4cef0e-478a-4495-9bcd-9d95fced86a0"
+    },
+    {
+      "name": "Save week (Data Table)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "KBO9FRCKgLyCfaQG",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "value": {
+            "repo": "={{ $('Compute Δ').first().json.repo }}",
+            "week_start": "={{ $('Compute Δ').first().json.week_start }}",
+            "week_end": "={{ $('Compute Δ').first().json.week_end }}",
+            "opened": "={{ $('Compute Δ').first().json.totals.opened }}",
+            "closed": "={{ $('Compute Δ').first().json.totals.closed }}",
+            "in_progress": "={{ $('Compute Δ').first().json.totals.in_progress }}",
+            "waiting": "={{ $('Compute Δ').first().json.totals.waiting }}",
+            "by_type": "={{ JSON.stringify($('Compute Δ').first().json.by_type) }}",
+            "note": "отчёт n8n"
+          },
+          "schema": [
+            {
+              "id": "repo",
+              "displayName": "repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "week_start",
+              "displayName": "week_start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "week_end",
+              "displayName": "week_end",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opened",
+              "displayName": "opened",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "closed",
+              "displayName": "closed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "in_progress",
+              "displayName": "in_progress",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "waiting",
+              "displayName": "waiting",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "by_type",
+              "displayName": "by_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3d24ee08-53b3-4c49-befe-d053fd458904"
+    },
+    {
+      "name": "Build e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Code node \"Build e-mail\": HTML with the stats tables, Δ to the previous week and the AI comment.\nconst s = $('Compute Δ').first().json;\nconst ai = String($('AI comment of the week').first().json.text || '').trim();\nconst keys = Object.keys(s.metrics);\nconst esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst sign = d => (d === null || d === undefined ? '' : d > 0 ? ` <span style=\"color:#b00\">(+${d})</span>` : d < 0 ? ` <span style=\"color:#080\">(${d})</span>` : ' <span style=\"color:#888\">(0)</span>');\nconst td = 'style=\"border:1px solid #ccc;padding:4px 10px;text-align:right\"';\nconst th = 'style=\"border:1px solid #ccc;padding:4px 10px;background:#f0f0f0;text-align:left\"';\nconst table = (title, firstCol, rows) => `<h3>${title}</h3>\n<table style=\"border-collapse:collapse;font-size:14px\">\n<tr><th ${th}>${firstCol}</th>${keys.map(k => `<th ${th}>${esc(s.metrics[k])}</th>`).join('')}</tr>\n${rows.map(([name, v, d, bold]) => `<tr${bold ? ' style=\"font-weight:bold\"' : ''}><td ${th}>${esc(name)}</td>${keys.map(k => `<td ${td}>${v[k]}${d ? sign(d[k]) : ''}</td>`).join('')}</tr>`).join('\\n')}\n</table>`;\n\nconst prevLine = s.previous\n  ? `В скобках — Δ к прошлой неделе ${s.previous.week_start} — ${s.previous.week_end} (из Data Table${s.previous.note ? '; ' + esc(s.previous.note) : ''}).`\n  : 'Прошлой недели в Data Table нет — Δ не считается.';\n\nconst html = `<div style=\"font-family:sans-serif;max-width:760px\">\n<h2>Статистика Issues ${esc(s.repo)}</h2>\n<p>Неделя: <b>${s.week_start} — ${s.week_end}</b>. «В работе» — открытые Issues с исполнителем, «Ждёт исполнителя» — открытые без исполнителя (на момент отчёта). ${prevLine}</p>\n${table('По типу', 'Тип', [...Object.entries(s.by_type).map(([t, v]) => [t, v, s.delta.by_type[t]]), ['Итого', s.totals, s.delta.totals, true]])}\n${table('По автору', 'Автор', Object.entries(s.by_author).sort().map(([a, v]) => [a, v, null]))}\n<h3>AI-комментарий недели</h3>\n<div style=\"background:#f5f3ff;border-left:4px solid #7c5cff;padding:10px 14px;white-space:pre-wrap\">${esc(ai) || '(модель не ответила)'}</div>\n<p style=\"color:#888;font-size:12px\">Отчёт собран n8n: 4 запроса к GitHub Search API → Code node → Data Table → Basic LLM Chain.</p>\n</div>`;\n\nreturn [{ json: { subject: `Issues ${s.repo}: неделя ${s.week_start} — ${s.week_end}`, html } }];\n"
+      },
+      "id": "4214d131-e488-4106-9d38-951028fcfe61"
+    },
+    {
+      "name": "Send report e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        300
+      ],
+      "webhookId": "0db39039-4578-4bfb-ba68-36466f814e2b",
+      "parameters": {
+        "fromEmail": "goosebananovy@icloud.com",
+        "toEmail": "SandraCarterCH833428@outlook.com",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "e4235a91-8565-4e11-993a-8d2cd094a603",
+      "credentials": {
+        "smtp": {
+          "id": "GebjTRwYnfCtSldK",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "Week window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Week window": {
+      "main": [
+        [
+          {
+            "node": "Opened this week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opened this week": {
+      "main": [
+        [
+          {
+            "node": "Closed this week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Closed this week": {
+      "main": [
+        [
+          {
+            "node": "Open + assigned (in progress)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open + assigned (in progress)": {
+      "main": [
+        [
+          {
+            "node": "Open + unassigned (waiting)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open + unassigned (waiting)": {
+      "main": [
+        [
+          {
+            "node": "Group stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group stats": {
+      "main": [
+        [
+          {
+            "node": "Previous weeks (Data Table)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Previous weeks (Data Table)": {
+      "main": [
+        [
+          {
+            "node": "Compute Δ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Δ": {
+      "main": [
+        [
+          {
+            "node": "AI comment of the week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI comment of the week": {
+      "main": [
+        [
+          {
+            "node": "Save week (Data Table)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save week (Data Table)": {
+      "main": [
+        [
+          {
+            "node": "Build e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build e-mail": {
+      "main": [
+        [
+          {
+            "node": "Send report e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI comment of the week",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {},
+  "tags": []
+}

@@ -1,0 +1,406 @@
+{
+  "name": "7.2 WF1: issue triage",
+  "nodes": [
+    {
+      "name": "GitHub issues",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "cbdf677f-7427-4402-afd5-9f0941af208a",
+      "credentials": {
+        "githubApi": {
+          "id": "5cwh1oGuZIC6Oq4K",
+          "name": "GitHub account"
+        }
+      },
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "value": "GooseBananovy",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-review-lab",
+          "mode": "name"
+        },
+        "events": [
+          "issues"
+        ],
+        "options": {}
+      },
+      "id": "34033283-8b38-454f-9c28-e963a782cdf9"
+    },
+    {
+      "name": "Only opened",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e26f28e8-28cf-4acd-98ac-d1296b7c19ee",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5b46ed37-d24e-4ad5-a3d0-9abc7732d777"
+    },
+    {
+      "name": "Classify (sub-workflow)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        460,
+        280
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "sHUrBFae3vmx7bng",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.body.issue.title }}",
+            "body": "={{ $json.body.issue.body || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "2c8e03ca-e0af-4c90-bac5-31f519173760"
+    },
+    {
+      "name": "Route by type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        700,
+        280
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "143eb624-84bc-43bf-aef7-07aa8da95fc7",
+                    "leftValue": "={{ $json.type === 'bug' && $json.confidence >= 0.8 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bug"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a6b35994-08f6-4e03-96b6-f022e6a3e292",
+                    "leftValue": "={{ $json.type === 'task' && $json.confidence >= 0.8 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "task"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4f94deba-430d-4cd1-bc51-f78e85dc560d",
+                    "leftValue": "={{ $json.type === 'feature' && $json.confidence >= 0.8 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feature"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "unknown"
+        }
+      },
+      "id": "bd6c2897-d10d-42a0-a3e7-708cd0464656"
+    },
+    {
+      "name": "Add type label",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        960,
+        160
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "5cwh1oGuZIC6Oq4K",
+          "name": "GitHub account"
+        }
+      },
+      "webhookId": "215305e5-ec68-430b-89c8-9af9141c3dd5",
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "GooseBananovy",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-review-lab",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('GitHub issues').first().json.body.issue.number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "={{ $('Route by type').item.json.type }}"
+            }
+          ]
+        }
+      },
+      "id": "5cf77035-015f-41a1-b272-e9e02d2da859"
+    },
+    {
+      "name": "Comment with type",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        160
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "5cwh1oGuZIC6Oq4K",
+          "name": "GitHub account"
+        }
+      },
+      "webhookId": "90e0ad16-fd18-4ba8-a9ab-1582d4b3d511",
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "GooseBananovy",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-review-lab",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('GitHub issues').first().json.body.issue.number }}",
+        "body": "=🤖 Issue классифицирован автоматически: **{{ $('Route by type').item.json.type }}** (уверенность {{ $('Route by type').item.json.confidence }}). Лейбл `{{ $('Route by type').item.json.type }}` проставлен."
+      },
+      "id": "f6fab364-1fe3-409f-ac6a-f3aeded386a2"
+    },
+    {
+      "name": "Add label needs-triage",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        960,
+        420
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "5cwh1oGuZIC6Oq4K",
+          "name": "GitHub account"
+        }
+      },
+      "webhookId": "a51ff1e4-301e-4ad0-8c83-7e0406c48ff9",
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "GooseBananovy",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-review-lab",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('GitHub issues').first().json.body.issue.number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "needs-triage"
+            }
+          ]
+        }
+      },
+      "id": "0939965e-6059-4398-b60f-5f82bbc3594e"
+    }
+  ],
+  "connections": {
+    "GitHub issues": {
+      "main": [
+        [
+          {
+            "node": "Only opened",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only opened": {
+      "main": [
+        [
+          {
+            "node": "Classify (sub-workflow)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify (sub-workflow)": {
+      "main": [
+        [
+          {
+            "node": "Route by type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by type": {
+      "main": [
+        [
+          {
+            "node": "Add type label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add type label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add type label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label needs-triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add type label": {
+      "main": [
+        [
+          {
+            "node": "Comment with type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {},
+  "tags": []
+}
