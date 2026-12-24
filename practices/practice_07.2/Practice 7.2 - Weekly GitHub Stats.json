@@ -1,0 +1,680 @@
+{
+  "name": "Practice 7.2 - Weekly GitHub Stats",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * MON"
+            }
+          ]
+        }
+      },
+      "id": "5286a326-2c99-4ccd-891a-c901978457c1",
+      "name": "Weekly Monday 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "since-iso",
+              "name": "since_iso",
+              "type": "string",
+              "value": "={{ $now.minus({ days: 7 }).toISO() }}"
+            },
+            {
+              "id": "since-date",
+              "name": "since_date",
+              "type": "string",
+              "value": "={{ $now.minus({ days: 7 }).toISODate() }}"
+            },
+            {
+              "id": "week-key",
+              "name": "week_key",
+              "type": "string",
+              "value": "={{ $now.toFormat(\"kkkk-'W'WW\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d0720ebc-530d-4b82-829d-3ef2ee332455",
+      "name": "Compute Week Window",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/search/issues?q=repo:Zhenka07/sample-python-project+is:issue+created:>={{ $json.since_date }}&per_page=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "05cf34d6-1a71-4eb4-ba97-810c1f2547fe",
+      "name": "Fetch Weekly Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "id": "ab219be5-412c-4cc2-a37b-c11a395f7f95",
+      "name": "Merge All Stats",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/search/issues?q=repo:Zhenka07/sample-python-project+is:issue+is:closed+closed:>={{ $json.since_date }}&per_page=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "82cb3450-62f3-4447-87df-55cb3bd235c9",
+      "name": "Fetch Closed Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        320
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/search/issues?q=repo:Zhenka07/sample-python-project+is:pr+updated:>={{ $json.since_date }}&per_page=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5bf1ea24-57d4-47f7-8a4c-6bf1645580cb",
+      "name": "Fetch Weekly PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        512
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/Zhenka07/sample-python-project/commits?since={{ $json.since_iso }}&per_page=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c6aeb892-9d4d-4b49-8963-6181d99e01f1",
+      "name": "Fetch Weekly Commits",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        704
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "PyHm0vcfshv45SJ4",
+          "cachedResultName": "weekly_stats"
+        },
+        "limit": 20,
+        "orderBy": true
+      },
+      "id": "e96226fc-0807-4e0d-916e-be92431478ec",
+      "name": "Fetch Previous Week",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1072,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const win = $('Compute Week Window').first().json;\nconst createdRes = $('Fetch Weekly Issues').first().json || {};\nconst closedRes = $('Fetch Closed Issues').first().json || {};\nconst prsRes = $('Fetch Weekly PRs').first().json || {};\nconst commitItems = $('Fetch Weekly Commits').all().filter(i => i.json && i.json.sha);\n\nconst issues = Array.isArray(createdRes.items) ? createdRes.items : [];\nconst closedIssues = Array.isArray(closedRes.items) ? closedRes.items : [];\nconst prs = Array.isArray(prsRes.items) ? prsRes.items : [];\n\nconst byType = { bug: 0, task: 0, 'feature-request': 0, 'needs-triage': 0, other: 0 };\nconst byAuthor = {};\n\nfor (const issue of issues) {\n  const labels = (issue.labels || []).map(l => String(l.name || '').toLowerCase());\n  if (labels.includes('bug')) byType.bug++;\n  else if (labels.includes('task')) byType.task++;\n  else if (labels.includes('feature-request')) byType['feature-request']++;\n  else if (labels.includes('needs-triage')) byType['needs-triage']++;\n  else byType.other++;\n\n  const author = issue.user?.login || 'unknown';\n  if (!byAuthor[author]) byAuthor[author] = { total: 0, open: 0, closed: 0 };\n  byAuthor[author].total++;\n  if (issue.state === 'closed') byAuthor[author].closed++;\n  else byAuthor[author].open++;\n}\n\nconst current = {\n  week_key: win.week_key,\n  since_date: win.since_date,\n  total_issues: issues.length,\n  opened_issues: issues.filter(i => i.state === 'open').length,\n  closed_issues: closedIssues.length,\n  prs_count: prs.length,\n  commits_count: commitItems.length,\n  bugs_count: byType.bug,\n  tasks_count: byType.task,\n  features_count: byType['feature-request'],\n  triage_count: byType['needs-triage'],\n  by_type: byType,\n  by_author: byAuthor,\n};\n\nconst prevRows = $('Fetch Previous Week')\n  .all()\n  .map(r => r.json)\n  .filter(r => r && r.week_key && r.week_key !== current.week_key);\n\nconst prev = prevRows.length > 0 ? prevRows[0] : null;\nconst fmtDelta = (curr, prevVal) => {\n  if (prevVal === null || prevVal === undefined) return 'n/a';\n  const d = Number(curr) - Number(prevVal);\n  return d > 0 ? '+' + d : String(d);\n};\n\nconst delta = {\n  prev_week_key: prev ? prev.week_key : 'нет данных',\n  total_issues: fmtDelta(current.total_issues, prev?.total_issues),\n  opened_issues: fmtDelta(current.opened_issues, prev?.opened_issues),\n  closed_issues: fmtDelta(current.closed_issues, prev?.closed_issues),\n  prs_count: fmtDelta(current.prs_count, prev?.prs_count),\n  bugs_count: fmtDelta(current.bugs_count, prev?.bugs_count),\n  tasks_count: fmtDelta(current.tasks_count, prev?.tasks_count),\n  features_count: fmtDelta(current.features_count, prev?.features_count),\n  triage_count: fmtDelta(current.triage_count, prev?.triage_count),\n};\n\nreturn [{\n  json: {\n    ...current,\n    prev,\n    delta,\n    snapshot_json: JSON.stringify(current),\n  },\n}];"
+      },
+      "id": "ae41302a-9f27-42dd-80c2-57fe1773ad46",
+      "name": "Group Weekly Stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "PyHm0vcfshv45SJ4",
+          "cachedResultName": "weekly_stats"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "week_key",
+              "keyValue": "={{ $json.week_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "week_key": "={{ $json.week_key }}",
+            "total_issues": "={{ $json.total_issues }}",
+            "opened_issues": "={{ $json.opened_issues }}",
+            "closed_issues": "={{ $json.closed_issues }}",
+            "prs_count": "={{ $json.prs_count }}",
+            "bugs_count": "={{ $json.bugs_count }}",
+            "tasks_count": "={{ $json.tasks_count }}",
+            "features_count": "={{ $json.features_count }}",
+            "triage_count": "={{ $json.triage_count }}",
+            "snapshot_json": "={{ $json.snapshot_json }}"
+          },
+          "schema": [
+            {
+              "id": "week_key",
+              "displayName": "week_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_issues",
+              "displayName": "total_issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opened_issues",
+              "displayName": "opened_issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "closed_issues",
+              "displayName": "closed_issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prs_count",
+              "displayName": "prs_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bugs_count",
+              "displayName": "bugs_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tasks_count",
+              "displayName": "tasks_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "features_count",
+              "displayName": "features_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "triage_count",
+              "displayName": "triage_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "snapshot_json",
+              "displayName": "snapshot_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ff325d91-7326-49f9-9615-85a0b0b30b2f",
+      "name": "Save Weekly Stats",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ты технический аналитик команды разработки. Напиши краткий деловой комментарий (3-4 предложения на русском, без HTML-тегов и markdown-заголовков) об изменениях за неделю на основе статистики GitHub-репозитория Zhenka07/sample-python-project.\n\nТекущая неделя: {{ $('Group Weekly Stats').first().json.week_key }}\nВсего Issues: {{ $('Group Weekly Stats').first().json.total_issues }} (Δ к {{ $('Group Weekly Stats').first().json.delta.prev_week_key }}: {{ $('Group Weekly Stats').first().json.delta.total_issues }})\nОткрыто: {{ $('Group Weekly Stats').first().json.opened_issues }} (Δ {{ $('Group Weekly Stats').first().json.delta.opened_issues }}), Закрыто: {{ $('Group Weekly Stats').first().json.closed_issues }} (Δ {{ $('Group Weekly Stats').first().json.delta.closed_issues }})\nТипы: bug={{ $('Group Weekly Stats').first().json.bugs_count }} (Δ {{ $('Group Weekly Stats').first().json.delta.bugs_count }}), task={{ $('Group Weekly Stats').first().json.tasks_count }} (Δ {{ $('Group Weekly Stats').first().json.delta.tasks_count }}), feature-request={{ $('Group Weekly Stats').first().json.features_count }} (Δ {{ $('Group Weekly Stats').first().json.delta.features_count }}), needs-triage={{ $('Group Weekly Stats').first().json.triage_count }} (Δ {{ $('Group Weekly Stats').first().json.delta.triage_count }})\nPR за неделю: {{ $('Group Weekly Stats').first().json.prs_count }} (Δ {{ $('Group Weekly Stats').first().json.delta.prs_count }}), коммитов: {{ $('Group Weekly Stats').first().json.commits_count }}\nПо авторам: {{ JSON.stringify($('Group Weekly Stats').first().json.by_author) }}",
+        "batching": {}
+      },
+      "id": "9f9da613-e4be-45c5-a210-fde127714ee7",
+      "name": "Generate AI Weekly Comment",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1872,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "deepseek/deepseek-v4.1-flash-1017"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "09d4fd2d-5a58-47d9-9f84-ee6e1f88142f",
+      "name": "Summary LLM Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1952,
+        352
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "A2LQ0bUYZyw00KZM",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Group Weekly Stats').first().json;\nconst aiComment = String($input.first()?.json?.text ?? $input.first()?.json?.output ?? 'Комментарий недоступен').trim();\nconst esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst rows = [\n  ['Всего новых Issues', s.total_issues, s.prev?.total_issues ?? '-', s.delta.total_issues],\n  ['Открыто Issues', s.opened_issues, s.prev?.opened_issues ?? '-', s.delta.opened_issues],\n  ['Закрыто Issues', s.closed_issues, s.prev?.closed_issues ?? '-', s.delta.closed_issues],\n  ['Bug', s.bugs_count, s.prev?.bugs_count ?? '-', s.delta.bugs_count],\n  ['Task', s.tasks_count, s.prev?.tasks_count ?? '-', s.delta.tasks_count],\n  ['Feature request', s.features_count, s.prev?.features_count ?? '-', s.delta.features_count],\n  ['Needs triage', s.triage_count, s.prev?.triage_count ?? '-', s.delta.triage_count],\n  ['Pull Requests', s.prs_count, s.prev?.prs_count ?? '-', s.delta.prs_count],\n  ['Коммиты', s.commits_count, '-', '-'],\n];\n\nconst summaryRowsHtml = rows\n  .map(([label, cur, prev, d]) =>\n    '<tr><td style=\"padding:8px;border:1px solid #ddd;\">' + esc(label) + '</td>' +\n    '<td style=\"padding:8px;border:1px solid #ddd;text-align:center;\"><b>' + esc(cur) + '</b></td>' +\n    '<td style=\"padding:8px;border:1px solid #ddd;text-align:center;\">' + esc(prev) + '</td>' +\n    '<td style=\"padding:8px;border:1px solid #ddd;text-align:center;\">' + esc(d) + '</td></tr>'\n  )\n  .join('');\n\nconst authorRowsHtml = Object.entries(s.by_author || {})\n  .map(([author, stat]) =>\n    '<tr><td style=\"padding:8px;border:1px solid #ddd;\">' + esc(author) + '</td>' +\n    '<td style=\"padding:8px;border:1px solid #ddd;text-align:center;\">' + esc(stat.total) + '</td>' +\n    '<td style=\"padding:8px;border:1px solid #ddd;text-align:center;\">' + esc(stat.open) + '</td>' +\n    '<td style=\"padding:8px;border:1px solid #ddd;text-align:center;\">' + esc(stat.closed) + '</td></tr>'\n  )\n  .join('') || '<tr><td colspan=\"4\" style=\"padding:8px;border:1px solid #ddd;\">Нет новых Issues за неделю</td></tr>';\n\nconst html = `\n<div style=\"font-family:Arial,sans-serif;max-width:680px;margin:0 auto;color:#222;\">\n  <h2>Еженедельный отчёт: Zhenka07/sample-python-project (${esc(s.week_key)})</h2>\n  <p>Период: с <b>${esc(s.since_date)}</b> · сравнение с неделей <b>${esc(s.delta.prev_week_key)}</b></p>\n\n  <h3>Сводка по типам и активности</h3>\n  <table style=\"border-collapse:collapse;width:100%;margin-bottom:20px;\">\n    <thead>\n      <tr style=\"background:#f5f6f8;\">\n        <th style=\"padding:8px;border:1px solid #ddd;text-align:left;\">Метрика</th>\n        <th style=\"padding:8px;border:1px solid #ddd;\">Текущая</th>\n        <th style=\"padding:8px;border:1px solid #ddd;\">Прошлая</th>\n        <th style=\"padding:8px;border:1px solid #ddd;\">Δ</th>\n      </tr>\n    </thead>\n    <tbody>${summaryRowsHtml}</tbody>\n  </table>\n\n  <h3>Группировка Issues по авторам</h3>\n  <table style=\"border-collapse:collapse;width:100%;margin-bottom:20px;\">\n    <thead>\n      <tr style=\"background:#f5f6f8;\">\n        <th style=\"padding:8px;border:1px solid #ddd;text-align:left;\">Автор</th>\n        <th style=\"padding:8px;border:1px solid #ddd;\">Всего</th>\n        <th style=\"padding:8px;border:1px solid #ddd;\">Открыто</th>\n        <th style=\"padding:8px;border:1px solid #ddd;\">Закрыто</th>\n      </tr>\n    </thead>\n    <tbody>${authorRowsHtml}</tbody>\n  </table>\n\n  <div style=\"background:#f0f7ff;border-left:4px solid #1d6fe8;padding:12px 16px;\">\n    <h3 style=\"margin-top:0;\">AI-комментарий недели</h3>\n    <p style=\"margin-bottom:0;white-space:pre-line;\">${esc(aiComment)}</p>\n  </div>\n</div>`;\n\nreturn [{ json: { week_key: s.week_key, html, ai_comment: aiComment } }];"
+      },
+      "id": "65facc25-c2d2-4ada-8433-9d0d7b71abf7",
+      "name": "Build HTML Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2352,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n          from: \"n8n GitHub Stats <onboarding@resend.dev>\",\n          to: [\"ev.tol1801@gmail.com\"],\n          subject: \"Еженедельная статистика GitHub Issues (\" + $json.week_key + \")\",\n          html: $json.html\n        }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2560,
+        128
+      ],
+      "id": "c5b28d06-0b73-4c83-9e2e-a93e32f44c25",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "Qmq5imyPIvPdOfpR",
+          "name": "Bearer Auth account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "Compute Week Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Week Window": {
+      "main": [
+        [
+          {
+            "node": "Fetch Weekly Issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Closed Issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Weekly PRs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Weekly Commits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Weekly Issues": {
+      "main": [
+        [
+          {
+            "node": "Merge All Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge All Stats": {
+      "main": [
+        [
+          {
+            "node": "Fetch Previous Week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Closed Issues": {
+      "main": [
+        [
+          {
+            "node": "Merge All Stats",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch Weekly PRs": {
+      "main": [
+        [
+          {
+            "node": "Merge All Stats",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Fetch Weekly Commits": {
+      "main": [
+        [
+          {
+            "node": "Merge All Stats",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Fetch Previous Week": {
+      "main": [
+        [
+          {
+            "node": "Group Weekly Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Weekly Stats": {
+      "main": [
+        [
+          {
+            "node": "Save Weekly Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Weekly Stats": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Weekly Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Weekly Comment": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary LLM Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate AI Weekly Comment",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Email": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Europe/Moscow",
+    "availableInMCP": true
+  },
+  "versionId": "7bed85e1-9aaa-4210-bebb-b4f65233184e",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "881f0a84b3b1d6deb97c0ba4fcd295f776222c7bc0896f788135264fd1e91950"
+  },
+  "nodeGroups": [
+    {
+      "id": "5863023f-2d63-4ad5-a1fb-cb5119781b96",
+      "name": "Fetch Weekly GitHub Data",
+      "nodeIds": [
+        "d0720ebc-530d-4b82-829d-3ef2ee332455",
+        "05cf34d6-1a71-4eb4-ba97-810c1f2547fe",
+        "82cb3450-62f3-4447-87df-55cb3bd235c9",
+        "5bf1ea24-57d4-47f7-8a4c-6bf1645580cb",
+        "c6aeb892-9d4d-4b49-8963-6181d99e01f1",
+        "ab219be5-412c-4cc2-a37b-c11a395f7f95"
+      ],
+      "description": "Computes 7-day window and runs 4 GitHub API queries for issues, closed issues, PRs, and commits"
+    },
+    {
+      "id": "05d6b8d4-ec64-4080-a091-96c75ecf6f3d",
+      "name": "Aggregate And Persist Stats",
+      "nodeIds": [
+        "e96226fc-0807-4e0d-916e-be92431478ec",
+        "ae41302a-9f27-42dd-80c2-57fe1773ad46",
+        "ff325d91-7326-49f9-9615-85a0b0b30b2f"
+      ],
+      "description": "Loads previous week from weekly_stats, groups by type and author, computes deltas, upserts row"
+    },
+    {
+      "id": "2cafda53-3c34-4e6b-8d03-b1bdab2bdfcc",
+      "name": "Generate And Send Report",
+      "nodeIds": [
+        "9f9da613-e4be-45c5-a210-fde127714ee7",
+        "09d4fd2d-5a58-47d9-9f84-ee6e1f88142f",
+        "65facc25-c2d2-4ada-8433-9d0d7b71abf7"
+      ],
+      "description": "Generates AI weekly annotation, builds HTML report table, and sends email"
+    }
+  ],
+  "id": "4cD3uARPY476qLkp",
+  "tags": []
+}

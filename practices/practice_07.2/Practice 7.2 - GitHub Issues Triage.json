@@ -1,0 +1,1022 @@
+{
+  "name": "Practice 7.2 - GitHub Issues Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Zhenka07"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "list",
+          "value": "sample-python-project"
+        },
+        "events": [
+          "issues"
+        ],
+        "options": {}
+      },
+      "id": "35952423-add4-48ed-b47e-26bcb70a5469",
+      "name": "Issue Trigger",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "ddae8274-68e8-4705-b9a9-69759a4ead63",
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "issue-opened",
+              "leftValue": "={{ $json.body.action }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "opened"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c88bddde-1a85-46cc-94e5-e0fcc125a938",
+      "name": "Is Issue Opened?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "issue-id",
+              "name": "issue_id",
+              "type": "string",
+              "value": "={{ String($json.body.issue.id) }}"
+            },
+            {
+              "id": "issue-num",
+              "name": "issue_number",
+              "type": "number",
+              "value": "={{ $json.body.issue.number }}"
+            },
+            {
+              "id": "title",
+              "name": "title",
+              "type": "string",
+              "value": "={{ $json.body.issue.title ?? '' }}"
+            },
+            {
+              "id": "body",
+              "name": "body",
+              "type": "string",
+              "value": "={{ $json.body.issue.body ?? '' }}"
+            },
+            {
+              "id": "author",
+              "name": "author",
+              "type": "string",
+              "value": "={{ $json.body.issue.user?.login ?? '' }}"
+            },
+            {
+              "id": "assoc",
+              "name": "author_association",
+              "type": "string",
+              "value": "={{ $json.body.issue.author_association ?? '' }}"
+            },
+            {
+              "id": "created",
+              "name": "created_at",
+              "type": "string",
+              "value": "={{ $json.body.issue.created_at ?? $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a404f5fe-d678-4e26-98b6-7a67e1ce2ef1",
+      "name": "Normalize Issue",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        496,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "04Vw4d1iJL8jtHIz",
+          "cachedResultName": "processed_issues"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "keyValue": "={{ $json.issue_id }}"
+            }
+          ]
+        }
+      },
+      "id": "bf47199e-e8f6-42c8-b6e6-02270e9e9809",
+      "name": "Skip Processed Issue",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "first-time",
+              "leftValue": "={{ $json.author_association }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "NONE"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7056b6d4-f9d5-4653-84c5-5f9f47db374b",
+      "name": "Is First-Time Contributor?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Zhenka07/sample-python-project/issues/{{ $('Normalize Issue').first().json.issue_number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: [\"first-time-contributor\"] }) }}",
+        "options": {}
+      },
+      "id": "d2f62a22-02a3-4455-924a-f15062b5518f",
+      "name": "Add First-Time Label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        128
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Zhenka07"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "list",
+          "value": "sample-python-project"
+        },
+        "issueNumber": "={{ $('Normalize Issue').first().json.issue_number }}",
+        "body": "=Привет, @{{ $('Normalize Issue').first().json.author }}! Спасибо за ваш первый Issue в репозитории. Подробности по оформлению вклада есть в CHECKLIST.md."
+      },
+      "id": "8ec5f571-f31f-497a-8b16-78a922404e10",
+      "name": "Post Welcome Comment",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        128
+      ],
+      "webhookId": "5b54a96d-438f-4025-a22b-d6d010aaf913",
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "9pZPGhjFY1axtcJO",
+          "cachedResultName": "Practice 7.2 - Issue Classifier Sub-workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "body": "={{ $json.body }}"
+          },
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "12487b17-ccdb-4571-a65c-a7d661fe41b8",
+      "name": "Classify Issue (Sub-workflow)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "conf-check",
+              "leftValue": "={{ Number($json.confidence) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "rightValue": 0.8
+            },
+            {
+              "id": "known-type",
+              "leftValue": "={{ $json.type }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "rightValue": "unknown"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "55a584d3-9150-46e4-9509-b5fa611f850c",
+      "name": "Is Confidence >= 0.8?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1024,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "type-bug",
+                    "leftValue": "={{ $json.type }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "bug"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bug"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "type-task",
+                    "leftValue": "={{ $json.type }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "task"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "task"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "type-feature",
+                    "leftValue": "={{ $json.type }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "feature"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feature"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "unknown"
+        }
+      },
+      "id": "cd070b65-bfac-4cc4-832a-54f42c4f3c20",
+      "name": "Route Issue Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1248,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lbl",
+              "name": "label",
+              "type": "string",
+              "value": "bug"
+            },
+            {
+              "id": "cmt",
+              "name": "comment",
+              "type": "string",
+              "value": "=Спасибо за баг-репорт! Issue классифицирован как `bug` (confidence: {{ $('Classify Issue (Sub-workflow)').first().json.confidence }}). Мы проверим шаги воспроизведения в ближайшее время."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "48e23303-5145-44a6-a0d9-96c4c40dc647",
+      "name": "Prepare Bug Action",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Zhenka07/sample-python-project/issues/{{ $('Normalize Issue').first().json.issue_number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: [$json.label] }) }}",
+        "options": {}
+      },
+      "id": "3f8c74b0-49b9-4ec1-8c74-0e85bf45f41c",
+      "name": "Add Issue Label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1696,
+        576
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lbl",
+              "name": "label",
+              "type": "string",
+              "value": "task"
+            },
+            {
+              "id": "cmt",
+              "name": "comment",
+              "type": "string",
+              "value": "=Спасибо за обращение! Issue классифицирован как `task` (confidence: {{ $('Classify Issue (Sub-workflow)').first().json.confidence }}). Ответим по вопросу или настройке в ближайшее время."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c53edbc1-cbfc-4f2b-8894-1bd3909f35ac",
+      "name": "Prepare Task Action",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lbl",
+              "name": "label",
+              "type": "string",
+              "value": "feature-request"
+            },
+            {
+              "id": "cmt",
+              "name": "comment",
+              "type": "string",
+              "value": "=Спасибо за предложение! Issue классифицирован как `feature` (confidence: {{ $('Classify Issue (Sub-workflow)').first().json.confidence }}) и отмечен лейблом `feature-request`."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71bc59e0-89f0-414a-ad36-b9c4e8dcb833",
+      "name": "Prepare Feature Action",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lbl",
+              "name": "label",
+              "type": "string",
+              "value": "needs-triage"
+            },
+            {
+              "id": "cmt",
+              "name": "comment",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0b7f035b-186e-4939-b9f5-d4b3daf8af1a",
+      "name": "Prepare Needs Triage",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "has-cmt",
+              "leftValue": "={{ $('Add Issue Label').item ? ($('Prepare Bug Action').isExecuted ? $('Prepare Bug Action').first().json.comment : $('Prepare Task Action').isExecuted ? $('Prepare Task Action').first().json.comment : $('Prepare Feature Action').isExecuted ? $('Prepare Feature Action').first().json.comment : '') : '' }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d3a2f725-21c7-475d-9bea-222b29d3e44f",
+      "name": "Has Comment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Zhenka07"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "list",
+          "value": "sample-python-project"
+        },
+        "issueNumber": "={{ $('Normalize Issue').first().json.issue_number }}",
+        "body": "={{ $('Prepare Bug Action').isExecuted ? $('Prepare Bug Action').first().json.comment : $('Prepare Task Action').isExecuted ? $('Prepare Task Action').first().json.comment : $('Prepare Feature Action').first().json.comment }}"
+      },
+      "id": "17c75788-412e-445f-be0c-b4494c552a6b",
+      "name": "Create Issue Comment",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        496
+      ],
+      "webhookId": "38182997-3822-456d-86cd-7edf8d513218",
+      "credentials": {
+        "githubApi": {
+          "id": "LfnRp8rInTHqrYyK",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "04Vw4d1iJL8jtHIz",
+          "cachedResultName": "processed_issues"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "keyValue": "={{ $('Normalize Issue').first().json.issue_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_id": "={{ $('Normalize Issue').first().json.issue_id }}",
+            "issue_number": "={{ $('Normalize Issue').first().json.issue_number }}",
+            "author": "={{ $('Normalize Issue').first().json.author }}",
+            "issue_type": "={{ $('Classify Issue (Sub-workflow)').first().json.type }}",
+            "created_at": "={{ $('Normalize Issue').first().json.created_at }}"
+          },
+          "schema": [
+            {
+              "id": "issue_id",
+              "displayName": "issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue_number",
+              "displayName": "issue_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "author",
+              "displayName": "author",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue_type",
+              "displayName": "issue_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "927f2fc3-d334-4b48-a784-222b0d93db8a",
+      "name": "Save Processed Issue",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        576
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Issue Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Issue Opened?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Issue Opened?": {
+      "main": [
+        [
+          {
+            "node": "Normalize Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Issue": {
+      "main": [
+        [
+          {
+            "node": "Skip Processed Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Processed Issue": {
+      "main": [
+        [
+          {
+            "node": "Is First-Time Contributor?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Classify Issue (Sub-workflow)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is First-Time Contributor?": {
+      "main": [
+        [
+          {
+            "node": "Add First-Time Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add First-Time Label": {
+      "main": [
+        [
+          {
+            "node": "Post Welcome Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Issue (Sub-workflow)": {
+      "main": [
+        [
+          {
+            "node": "Is Confidence >= 0.8?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Confidence >= 0.8?": {
+      "main": [
+        [
+          {
+            "node": "Route Issue Type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Needs Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Issue Type": {
+      "main": [
+        [
+          {
+            "node": "Prepare Bug Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Task Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Feature Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Needs Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Bug Action": {
+      "main": [
+        [
+          {
+            "node": "Add Issue Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Issue Label": {
+      "main": [
+        [
+          {
+            "node": "Has Comment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Task Action": {
+      "main": [
+        [
+          {
+            "node": "Add Issue Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Feature Action": {
+      "main": [
+        [
+          {
+            "node": "Add Issue Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Needs Triage": {
+      "main": [
+        [
+          {
+            "node": "Add Issue Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Comment?": {
+      "main": [
+        [
+          {
+            "node": "Create Issue Comment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Processed Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Issue Comment": {
+      "main": [
+        [
+          {
+            "node": "Save Processed Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "24008fde-0991-40d4-9f20-af4a2992eff1",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "881f0a84b3b1d6deb97c0ba4fcd295f776222c7bc0896f788135264fd1e91950"
+  },
+  "nodeGroups": [
+    {
+      "id": "8ee9fd02-3664-4630-a686-cf0787a9411d",
+      "name": "Filter And Deduplicate",
+      "nodeIds": [
+        "c88bddde-1a85-46cc-94e5-e0fcc125a938",
+        "a404f5fe-d678-4e26-98b6-7a67e1ce2ef1",
+        "bf47199e-e8f6-42c8-b6e6-02270e9e9809"
+      ],
+      "description": "Accepts only newly opened GitHub issues and skips IDs already stored in processed_issues"
+    },
+    {
+      "id": "946d75c9-f225-4f65-a17a-23e3250e65b0",
+      "name": "Greet First-Time Contributor",
+      "nodeIds": [
+        "7056b6d4-f9d5-4653-84c5-5f9f47db374b",
+        "d2f62a22-02a3-4455-924a-f15062b5518f",
+        "8ec5f571-f31f-497a-8b16-78a922404e10"
+      ],
+      "description": "Labels and welcomes contributors whose author_association is NONE on their first issue"
+    },
+    {
+      "id": "ca0aa0ca-10c5-46b2-8d4e-228b06a43bd9",
+      "name": "Classify And Triage Issue",
+      "nodeIds": [
+        "12487b17-ccdb-4571-a65c-a7d661fe41b8",
+        "55a584d3-9150-46e4-9509-b5fa611f850c",
+        "cd070b65-bfac-4cc4-832a-54f42c4f3c20",
+        "48e23303-5145-44a6-a0d9-96c4c40dc647",
+        "c53edbc1-cbfc-4f2b-8894-1bd3909f35ac",
+        "71bc59e0-89f0-414a-ad36-b9c4e8dcb833",
+        "0b7f035b-186e-4939-b9f5-d4b3daf8af1a",
+        "3f8c74b0-49b9-4ec1-8c74-0e85bf45f41c",
+        "d3a2f725-21c7-475d-9bea-222b29d3e44f",
+        "17c75788-412e-445f-be0c-b4494c552a6b",
+        "927f2fc3-d334-4b48-a784-222b0d93db8a"
+      ],
+      "description": "Calls classifier sub-workflow, routes bug/task/feature or needs-triage, labels, saves ID"
+    }
+  ],
+  "id": "y6afnoT9m0dUBds4",
+  "tags": []
+}
