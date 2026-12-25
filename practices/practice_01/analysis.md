@@ -40,9 +40,9 @@ flowchart LR
     C -- да --> D["Удалить токены, пароли, ключи<br/>SEC-1 → [REDACTED]"]
     D --> E["Prompt из Master Prompt +<br/>очищенный diff"]
     E --> F{"LLM ответил за 10 с?<br/>REL-1"}
-    F -- нет --> F1["504 / 502<br/>{error:{code, request_id}}"]
+    F -- нет --> F1["504 / 502, нет мест → 503<br/>{error:{code, request_id}}"]
     F -- да --> G["Разобрать JSON по OUT-1:<br/>summary, risks ≤ 3, checks"]
-    G --> H{"evidence — строка diff<br/>или правило? QA-1"}
+    G --> H{"evidence дословно<br/>из очищенного diff? QA-1"}
     H -- нет --> H1[Риск отбрасывается]
     H -- да --> I["Ответ 200:<br/>summary, risks, checks"]
     I --> J[Ревьюер проверяет риски и запускает checks,<br/>решение принимает человек]
@@ -56,9 +56,9 @@ flowchart LR
 | Валидация входа | `payload: dict`, `KeyError` → 500 | Pydantic-схема, 422 | Integration: `POST {}` → 422 ([`tests_integration.md`](tests_integration.md)) |
 | Размер diff | Лимита нет | > 20 000 символов → 413 без вызова LLM (`API-1`) | Unit на границе 20 000/20 001; integration: LLM-заглушка не вызвана |
 | Секреты | Diff уходит в LLM как есть | Очистка до формирования prompt (`SEC-1`) | Unit: тестовый token → `[REDACTED]`; integration: перехват prompt |
-| Надёжность | Нет timeout, 500 | Timeout 10 с, 504/502 с `request_id` (`REL-1`) | Integration: заглушка спит 11 с; load: сценарий зависшего LLM |
+| Надёжность | Нет timeout, 500 | Общий дедлайн 10 с и не больше 20 вызовов LLM; 504/502/503 с `request_id` (`REL-1`) | Integration: заглушка спит 11 с; load: сценарий зависшего LLM |
 | Формат ответа | `{"comment": str}` | `summary`, `risks` ≤ 3, `checks` (`OUT-1`) | Контрактный тест ответа |
-| Качество риска | Свободный текст, нет доказательств | Риск только со строкой diff или правилом (`QA-1`) | Unit: `evidence` не из diff → риск отброшен |
+| Качество риска | Свободный текст, нет доказательств | Риск только с дословным `evidence` из очищенного diff (`QA-1`) | Unit: `evidence` не из diff → риск отброшен |
 | Логи | В diff не показаны | Только `request_id`, длительность, статус (`OBS-1`) | Unit/integration: `caplog` не содержит diff и ответа |
 | Решение | Человек | Человек; помощник не approve/merge (`SCOPE-1`) | E2E: нет ручек и действий в GitHub |
 
